@@ -131,7 +131,7 @@ button { cursor: pointer; }
   font-size: 13px;
   font-weight: 700;
 }
-.field input {
+.field input, .field select {
   width: 100%;
   height: 48px;
   border: 1px solid #e3e4ec;
@@ -142,7 +142,8 @@ button { cursor: pointer; }
   outline: none;
   transition: border .2s, box-shadow .2s;
 }
-.field input:focus {
+.field select { padding: 0 14px; }
+.field input:focus, .field select:focus {
   border-color: #aaa5e8;
   box-shadow: 0 0 0 3px rgba(99,91,219,.09);
 }
@@ -418,6 +419,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .products-heading { display: flex; align-items: center; justify-content: space-between; margin: 24px 0 12px; }
 .products-heading strong, .products-heading small { display: block; }
 .products-heading small { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.business-type-hint { display: block; margin: -7px 0 14px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .menu-product-fields { display: grid; gap: 10px; margin-bottom: 18px; }
 .menu-product-row { display: grid; grid-template-columns: 1fr 38px; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
 .menu-product-inputs { display: grid; grid-template-columns: 1fr 1.3fr 120px; gap: 8px; }
@@ -461,6 +463,8 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 .public-menu-header { height: 70px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--menu-line); padding: 0 max(22px, calc((100% - 1100px) / 2)); background: var(--menu-surface); }
 .public-menu-screen .brand { color: var(--menu-text); }
+.public-menu-badges { display: flex; align-items: center; gap: 8px; }
+.store-type-badge { border: 1px solid var(--menu-line); border-radius: 20px; padding: 7px 11px; color: var(--menu-text); background: var(--menu-surface); font-size: 11px; font-weight: 700; }
 .currency-badge { border-radius: 20px; padding: 8px 12px; color: var(--menu-accent); background: var(--menu-surface-alt); font-size: 12px; font-weight: 700; }
 .public-menu-content { width: min(1100px, calc(100% - 32px)); display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, .8fr); gap: 20px; margin: 28px auto; }
 .public-menu-title { grid-column: 1 / -1; margin-bottom: 2px; }
@@ -508,6 +512,24 @@ tbody tr:last-child td { border-bottom: 0; }
 .design-nordic .public-product-card { min-height: 175px; }
 .design-midnight .public-menu-header { box-shadow: 0 8px 24px rgba(0,0,0,.15); }
 .design-midnight .public-product-card { border-color: var(--menu-line); }
+.store-snack .public-menu-title h1 { font-weight: 800; letter-spacing: -1.7px; }
+.store-snack .public-product-card { overflow: hidden; border-width: 0 0 3px; }
+.store-snack .public-product-image { aspect-ratio: 16 / 10; }
+.store-restaurant .public-menu-title h1 { font-family: Georgia, serif; font-weight: 500; letter-spacing: -.8px; }
+.store-restaurant .public-product-card { border-radius: 4px; }
+.store-bar .public-menu-title h1 { font-weight: 800; letter-spacing: .02em; }
+.store-bar .public-product-card { border-width: 1px; border-radius: 20px; }
+.store-office .public-menu-products { grid-template-columns: 1fr; }
+.store-office .public-product-card { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; min-height: 112px; }
+.store-office .public-product-image { grid-column: 1 / -1; }
+.store-office .public-product-info { padding-top: 0; }
+.store-office .public-product-footer { flex-direction: column; align-items: flex-end; margin-top: 0; }
+.store-pharmacy .public-menu-products, .store-eyewear .public-menu-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.store-pharmacy .public-product-card { min-height: 0; border-radius: 12px; padding: 14px; }
+.store-pharmacy .public-product-image { aspect-ratio: 1; }
+.store-eyewear .public-menu-title h1 { font-family: Georgia, serif; font-weight: 500; }
+.store-eyewear .public-product-card { border: 0; }
+.store-eyewear .public-product-image { aspect-ratio: 1; max-height: 280px; border-radius: 3px; }
 
 @media (max-width: 980px) {
   .auth-screen { grid-template-columns: 42% 58%; }
@@ -523,6 +545,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .qr-history { grid-template-columns: repeat(2, 1fr); }
   .public-menu-content { grid-template-columns: 1fr; }
   .public-cart { position: static; }
+  .store-pharmacy .public-menu-products, .store-eyewear .public-menu-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
@@ -554,5 +577,6 @@ tbody tr:last-child td { border-bottom: 0; }
   .menu-product-inputs { grid-template-columns: 1fr; }
   .public-menu-header { padding: 0 16px; }
   .public-menu-products { grid-template-columns: 1fr; }
+  .store-pharmacy .public-menu-products, .store-eyewear .public-menu-products { grid-template-columns: 1fr; }
   .design-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 230px; }
 }

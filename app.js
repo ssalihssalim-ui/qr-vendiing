@@ -63,6 +63,44 @@ const LEGACY_DESIGNS = {
   ocean: "nordic-ocean",
   rose: "editorial-rose"
 };
+const BUSINESS_TYPES = {
+  snack: {
+    label: "Snack / Fast food",
+    defaultDesignId: "street-amber",
+    eyebrow: "FAST FOOD",
+    intro: "Build your order from our freshly prepared favourites."
+  },
+  restaurant: {
+    label: "Restaurant",
+    defaultDesignId: "luxe-emerald",
+    eyebrow: "RESTAURANT",
+    intro: "Explore our menu, prepared with care and quality ingredients."
+  },
+  bar: {
+    label: "Bar / Café",
+    defaultDesignId: "midnight-coral",
+    eyebrow: "BAR & CAFÉ",
+    intro: "Discover drinks and favourites for every moment."
+  },
+  office: {
+    label: "Office / Services",
+    defaultDesignId: "minimal-ocean",
+    eyebrow: "SERVICES",
+    intro: "Explore our services and contact us to place a request."
+  },
+  pharmacy: {
+    label: "Pharmacy",
+    defaultDesignId: "nordic-emerald",
+    eyebrow: "PHARMACY",
+    intro: "Browse our available products and contact our pharmacy with questions."
+  },
+  eyewear: {
+    label: "Eyewear / Sunglasses",
+    defaultDesignId: "editorial-violet",
+    eyebrow: "EYEWEAR",
+    intro: "Discover our eyewear collection and find your next favourite pair."
+  }
+};
 
 const state = {
   clients: [],
@@ -338,9 +376,10 @@ function renderMenus() {
 
   container.innerHTML = state.menus.map((menu, index) => {
     const products = Array.isArray(menu.products) ? menu.products : [];
+    const businessType = BUSINESS_TYPES[menu.storeType] || BUSINESS_TYPES.restaurant;
     return `<article class="panel menu-card">
       <div class="menu-card-heading">
-        <div><p class="eyebrow">TOUCH MENU</p><h2>${escapeHtml(menu.name)}</h2><small>${products.length} products</small></div>
+        <div><p class="eyebrow">${escapeHtml(businessType.label)}</p><h2>${escapeHtml(menu.name)}</h2><small>${products.length} products</small></div>
         <div class="menu-card-actions">
           <button class="text-button" type="button" data-edit-menu="${index}">Edit</button>
           <button class="text-button danger-button" type="button" data-delete-menu="${index}">Delete</button>
@@ -377,6 +416,12 @@ document.getElementById("menuDesignGallery").addEventListener("click", (event) =
   document.getElementById("menuDesignId").value = choice.dataset.designId;
   renderMenuDesignGallery(document.getElementById("menuDesignSearch").value, choice.dataset.designId);
 });
+document.getElementById("menuBusinessType").addEventListener("change", (event) => {
+  const businessType = BUSINESS_TYPES[event.target.value] || BUSINESS_TYPES.restaurant;
+  document.getElementById("menuDesignSearch").value = "";
+  document.getElementById("menuDesignId").value = businessType.defaultDesignId;
+  renderMenuDesignGallery("", businessType.defaultDesignId);
+});
 
 function openMenuModal(menu) {
   const form = document.getElementById("menuForm");
@@ -384,10 +429,12 @@ function openMenuModal(menu) {
   document.getElementById("menuRecordId").value = menu ? menu.id : "";
   document.getElementById("menuModalTitle").textContent = menu ? "Edit menu" : "Create a menu";
   document.getElementById("saveMenuButton").textContent = menu ? "Save changes" : "Save menu & create QR";
+  const businessTypeId = menu && BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
+  document.getElementById("menuBusinessType").value = businessTypeId;
   const legacyDesignId = menu && LEGACY_DESIGNS[menu.theme];
   const selectedDesignId = menu && MENU_DESIGNS.some((design) => design.id === menu.designId)
     ? menu.designId
-    : legacyDesignId || MENU_DESIGNS[0].id;
+    : legacyDesignId || BUSINESS_TYPES[businessTypeId].defaultDesignId;
   document.getElementById("menuDesignId").value = selectedDesignId;
   document.getElementById("menuDesignSearch").value = "";
   renderMenuDesignGallery("", selectedDesignId);
@@ -512,6 +559,7 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
     id,
     name: document.getElementById("menuName").value.trim(),
     whatsapp: normalizeWhatsAppPhone(document.getElementById("menuWhatsApp").value),
+    storeType: document.getElementById("menuBusinessType").value,
     designId: design.id,
     theme: design.familyId,
     products: rows.map((row) => ({
@@ -597,6 +645,7 @@ async function saveMenu(menu) {
     const menuPayload = {
       name: menu.name,
       whatsapp: menu.whatsapp,
+      storeType: menu.storeType,
       designId: menu.designId,
       theme: menu.theme,
       products: menu.products,
@@ -732,12 +781,16 @@ function renderPublicMenu(menu) {
   activePublicMenu = menu;
   publicCart.clear();
   const screen = document.getElementById("publicMenuScreen");
+  const businessTypeId = BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
+  const businessType = BUSINESS_TYPES[businessTypeId];
   const designId = MENU_DESIGNS.some((design) => design.id === menu.designId)
     ? menu.designId
     : LEGACY_DESIGNS[menu.theme] || MENU_DESIGNS[0].id;
   const design = MENU_DESIGNS.find((item) => item.id === designId) || MENU_DESIGNS[0];
   screen.classList.remove(...DESIGN_FAMILIES.map((family) => `design-${family.id}`));
+  screen.classList.remove(...Object.keys(BUSINESS_TYPES).map((typeId) => `store-${typeId}`));
   screen.classList.add(`design-${design.familyId}`);
+  screen.classList.add(`store-${businessTypeId}`);
   screen.style.setProperty("--menu-bg", design.bg);
   screen.style.setProperty("--menu-surface", design.surface);
   screen.style.setProperty("--menu-surface-alt", design.surfaceAlt);
@@ -748,7 +801,10 @@ function renderPublicMenu(menu) {
   screen.style.setProperty("--menu-accent-ink", design.accentInk);
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
+  document.getElementById("publicMenuType").textContent = businessType.label;
+  document.getElementById("publicMenuEyebrow").textContent = businessType.eyebrow;
   document.getElementById("publicMenuName").textContent = menu.name;
+  document.getElementById("publicMenuIntro").textContent = businessType.intro;
 
   const products = Array.isArray(menu.products) ? menu.products : [];
   const productContainer = document.getElementById("publicMenuProducts");

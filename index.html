@@ -224,13 +224,16 @@
       <div class="brand">
         <span class="brand-mark"><i></i><i></i><i></i></span><span>Nexa Menu</span>
       </div>
-      <span class="currency-badge">Prices in DH</span>
+      <div class="public-menu-badges">
+        <span id="publicMenuType" class="store-type-badge">Restaurant</span>
+        <span class="currency-badge">Prices in DH</span>
+      </div>
     </header>
     <section class="public-menu-content">
       <div class="public-menu-title">
-        <p class="eyebrow">MENU</p>
+        <p id="publicMenuEyebrow" class="eyebrow">RESTAURANT</p>
         <h1 id="publicMenuName">Menu</h1>
-        <p>Tap a product to add it to your selection.</p>
+        <p id="publicMenuIntro">Explore our menu and place an order.</p>
       </div>
       <div id="publicMenuProducts" class="public-menu-products"></div>
       <aside class="public-cart">
@@ -293,8 +296,19 @@
       </div>
       <input id="menuRecordId" type="hidden">
       <label class="field"><span>Menu name</span><input id="menuName" type="text" required placeholder="Restaurant menu"></label>
-      <label class="field"><span>Restaurant WhatsApp (international format)</span><input id="menuWhatsApp" type="tel" required placeholder="+212 6 00 00 00 00"></label>
-      <label class="field"><span>Search 56 menu designs</span><input id="menuDesignSearch" type="search" placeholder="Minimal, bistro, orange..."></label>
+      <label class="field"><span>Business WhatsApp (international format)</span><input id="menuWhatsApp" type="tel" required placeholder="+212 6 00 00 00 00"></label>
+      <label class="field"><span>Type of business</span>
+        <select id="menuBusinessType">
+          <option value="snack">Snack / Fast food</option>
+          <option value="restaurant">Restaurant</option>
+          <option value="bar">Bar / Café</option>
+          <option value="office">Office / Services</option>
+          <option value="pharmacy">Pharmacy</option>
+          <option value="eyewear">Eyewear / Sunglasses</option>
+        </select>
+      </label>
+      <small class="business-type-hint">Choosing a business type selects a matching starting design. You can still choose any of the 56 styles below.</small>
+      <label class="field"><span>Search 56 designs</span><input id="menuDesignSearch" type="search" placeholder="Minimal, bistro, orange..."></label>
       <input id="menuDesignId" type="hidden" value="minimal-violet">
       <div id="menuDesignGallery" class="design-gallery" role="group" aria-label="Choose a menu design"></div>
       <div class="products-heading"><div><strong>Products</strong><small>Prices in DH · Photos are compressed (120 KB each, 350 KB total per menu)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
