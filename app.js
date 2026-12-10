@@ -15,9 +15,11 @@ const password = document.getElementById("password");
 let isRegisterMode = false;
 let auth = null;
 let db = null;
-let storage = null;
 let currentUser = null;
 let demoMode = false;
+const MAX_PRODUCT_IMAGE_DATA_URL_LENGTH = 120 * 1024;
+const MAX_MENU_IMAGE_DATA_URL_LENGTH = 350 * 1024;
+const MAX_MENU_DOCUMENT_JSON_BYTES = 650 * 1024;
 const DESIGN_FAMILIES = [
   { id: "minimal", name: "Minimal", bg: "#f4f5f7", surface: "#ffffff", surfaceAlt: "#f8f9fb", text: "#242634", muted: "#737889", line: "#e5e7ed", radius: "16px", shadow: "0 8px 24px rgba(27,35,54,.06)" },
   { id: "luxe", name: "Luxe", bg: "#f3eee5", surface: "#fffdf8", surfaceAlt: "#f8f1e4", text: "#352b25", muted: "#817263", line: "#e5d9c8", radius: "3px", shadow: "0 12px 30px rgba(69,49,26,.08)" },
@@ -86,7 +88,6 @@ function initializeFirebase() {
   firebase.initializeApp(window.firebaseConfig);
   auth = firebase.auth();
   db = firebase.firestore();
-  storage = firebase.storage();
 
   auth.onAuthStateChanged(async (user) => {
     if (menuId) {
@@ -469,7 +470,7 @@ function addMenuProductField(product) {
   const imageInput = document.createElement("input");
   imageInput.className = "product-image";
   imageInput.type = "file";
-  imageInput.accept = "image/jpeg,image/png,image/webp,image/gif";
+  imageInput.accept = "image/jpeg,image/png,image/webp";
   imageInput.setAttribute("aria-label", "Upload a product photo");
   imageInput.addEventListener("change", () => {
     const file = imageInput.files && imageInput.files[0];
@@ -556,23 +557,17 @@ async function saveMenu(menu) {
   menu.products = await Promise.all(menu.products.map(async (product) => {
     const { imageFile, ...savedProduct } = product;
     if (!imageFile) return savedProduct;
-    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(imageFile.type)) {
-      throw new Error("Choose a JPG, PNG, WebP, or GIF image");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
+      throw new Error("Choose a JPG, PNG, or WebP image");
     }
-
-    if (demoMode) {
-      if (imageFile.size > 150 * 1024) throw new Error("Demo photos must be smaller than 150 KB");
-      return { ...savedProduct, imageUrl: await readFileAsDataUrl(imageFile), imagePath: "" };
-    }
-    if (imageFile.size >= 5 * 1024 * 1024) throw new Error("Each photo must be smaller than 5 MB");
-    if (!storage || !currentUser) throw new Error("Firebase Storage is unavailable; enable Storage for this project and try again");
-
-    const imagePath = `menus/${currentUser.uid}/${menu.id}/products/${product.id}/image`;
-    const imageRef = storage.ref(imagePath);
-    await imageRef.put(imageFile, { contentType: imageFile.type });
-    const imageUrl = await imageRef.getDownloadURL();
-    return { ...savedProduct, imageUrl, imagePath };
+    if (imageFile.size > 10 * 1024 * 1024) throw new Error("Choose a photo smaller than 10 MB");
+    return { ...savedProduct, imageUrl: await compressImageToDataUrl(imageFile), imagePath: "" };
   }));
+  const imageDataUrlLength = menu.products.reduce((sum, product) =>
+    sum + (isMenuImageDataUrl(product.imageUrl) ? product.imageUrl.length : 0), 0);
+  if (imageDataUrlLength > MAX_MENU_IMAGE_DATA_URL_LENGTH) {
+    throw new Error("Compressed photos are too large together. Remove a photo or choose fewer photos (350 KB total per menu).");
+  }
 
   let qrId = menu.qrId;
   if (!qrId || !state.qrs.some((qr) => qr.id === qrId)) qrId = createId();
@@ -610,6 +605,10 @@ async function saveMenu(menu) {
       createdAt: existing ? existing.createdAt : timestamp,
       updatedAt: timestamp
     };
+    const serializedMenu = JSON.stringify(menuPayload);
+    if (new Blob([serializedMenu]).size > MAX_MENU_DOCUMENT_JSON_BYTES) {
+      throw new Error("This menu is too large for the free Firestore document limit. Reduce the number of products or photos.");
+    }
     const qrPayload = {
       name: qrData.name,
       menuId: menu.id,
@@ -638,6 +637,49 @@ function readFileAsDataUrl(file) {
     reader.addEventListener("error", () => reject(new Error("Could not read the selected photo")));
     reader.readAsDataURL(file);
   });
+}
+
+async function compressImageToDataUrl(file) {
+  const image = await new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const element = new Image();
+    element.addEventListener("load", () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(element);
+    }, { once: true });
+    element.addEventListener("error", () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Could not open the selected photo"));
+    }, { once: true });
+    element.src = objectUrl;
+  });
+
+  let maxDimension = 1280;
+  let quality = 0.76;
+  for (let attempt = 0; attempt < 7; attempt += 1) {
+    const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Photo compression is not supported by this browser");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (blob) {
+      const dataUrl = await readFileAsDataUrl(blob);
+      if (dataUrl.length <= MAX_PRODUCT_IMAGE_DATA_URL_LENGTH) return dataUrl;
+    }
+    maxDimension = Math.round(maxDimension * 0.82);
+    quality = Math.max(0.42, quality - 0.05);
+  }
+  throw new Error("This photo could not be compressed enough. Choose a smaller or simpler photo.");
+}
+
+function isMenuImageDataUrl(dataUrl) {
+  return typeof dataUrl === "string" && dataUrl.startsWith("data:image/");
 }
 
 function createId() {
