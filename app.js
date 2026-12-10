@@ -17,11 +17,13 @@ let auth = null;
 let db = null;
 let currentUser = null;
 let demoMode = false;
+const MENU_THEMES = ["light", "dark", "orange", "forest", "ocean", "rose"];
 
 const state = {
   clients: [],
   sales: [],
-  qrs: []
+  qrs: [],
+  menus: []
 };
 
 function firebaseConfigured() {
@@ -29,10 +31,12 @@ function firebaseConfigured() {
 }
 
 function initializeFirebase() {
+  const menuId = new URL(window.location.href).searchParams.get("menu");
   if (!firebaseConfigured()) {
     demoMode = true;
     loadDemoData();
-    handlePublicQrScan();
+    if (menuId) handlePublicMenu(menuId);
+    else handlePublicQrScan();
     return;
   }
 
@@ -41,6 +45,10 @@ function initializeFirebase() {
   db = firebase.firestore();
 
   auth.onAuthStateChanged(async (user) => {
+    if (menuId) {
+      await handlePublicMenu(menuId);
+      return;
+    }
     if (user) {
       currentUser = user;
       await loadCloudData();
@@ -57,6 +65,7 @@ function loadDemoData() {
   const saved = localStorage.getItem("nexaDemoData");
   if (saved) {
     Object.assign(state, JSON.parse(saved));
+    if (!Array.isArray(state.menus)) state.menus = [];
   } else {
     state.clients = [
       { id: "1", name: "Maya Collins", email: "maya@lumon.co", company: "Lumon Studio", createdAt: new Date().toISOString() },
@@ -77,14 +86,16 @@ function saveDemoData() {
 async function loadCloudData() {
   if (!db || !currentUser) return;
   const userRef = db.collection("users").doc(currentUser.uid);
-  const [clientsSnap, salesSnap, qrSnap] = await Promise.all([
+  const [clientsSnap, salesSnap, qrSnap, menusSnap] = await Promise.all([
     userRef.collection("clients").orderBy("createdAt", "desc").get(),
     userRef.collection("sales").orderBy("createdAt", "desc").get(),
-    userRef.collection("qrs").orderBy("createdAt", "desc").get()
+    userRef.collection("qrs").orderBy("createdAt", "desc").get(),
+    userRef.collection("menus").orderBy("createdAt", "desc").get()
   ]);
   state.clients = clientsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   state.sales = salesSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   state.qrs = qrSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  state.menus = menusSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 }
 
 switchAuth.addEventListener("click", () => {
@@ -211,6 +222,7 @@ function renderAll() {
   renderSales();
   renderQrHistory();
   renderDashboardQr();
+  renderMenus();
 }
 
 function renderMetrics() {
@@ -221,7 +233,7 @@ function renderMetrics() {
 }
 
 function formatCurrency(amount) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
+  return `${new Intl.NumberFormat("fr-MA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount) || 0)} DH`;
 }
 
 function formatDate(value) {
@@ -271,6 +283,353 @@ function renderSales() {
     <tr><td><strong>${escapeHtml(sale.client)}</strong></td><td>${escapeHtml(sale.description || "-")}</td><td>${formatDate(sale.createdAt)}</td><td><strong>${formatCurrency(sale.amount)}</strong></td><td>${recordActions("sales", sale.id)}</td></tr>
   `).join("")}</tbody></table>`;
 }
+
+function renderMenus() {
+  const container = document.getElementById("menusList");
+  if (!state.menus.length) {
+    container.innerHTML = '<div class="panel empty-state">No menus yet. Create your first touch-friendly menu.</div>';
+    return;
+  }
+
+  container.innerHTML = state.menus.map((menu, index) => {
+    const products = Array.isArray(menu.products) ? menu.products : [];
+    return `<article class="panel menu-card">
+      <div class="menu-card-heading">
+        <div><p class="eyebrow">TOUCH MENU</p><h2>${escapeHtml(menu.name)}</h2><small>${products.length} products</small></div>
+        <div class="menu-card-actions">
+          <button class="text-button" type="button" data-edit-menu="${index}">Edit</button>
+          <button class="text-button danger-button" type="button" data-delete-menu="${index}">Delete</button>
+        </div>
+      </div>
+      <div class="menu-card-content">
+        <div class="menu-card-products">${products.slice(0, 4).map((product) => `
+          <div class="menu-card-product"><span>${escapeHtml(product.name)}</span><strong>${formatCurrency(product.price)}</strong></div>
+        `).join("")}${products.length > 4 ? `<small>+ ${products.length - 4} more</small>` : ""}</div>
+        <div class="menu-card-qr"><div id="menuQr${index}"></div><button class="text-button" type="button" data-download-menu-qr="${index}">Download QR</button></div>
+      </div>
+    </article>`;
+  }).join("");
+
+  state.menus.forEach((menu, index) => {
+    const record = state.qrs.find((qr) => qr.id === menu.qrId);
+    if (record) {
+      new QRCode(document.getElementById(`menuQr${index}`), {
+        text: qrLandingUrl(record), width: 100, height: 100, correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+  });
+}
+
+const menuModal = document.getElementById("menuModal");
+document.getElementById("addMenuButton").addEventListener("click", () => openMenuModal());
+document.getElementById("addProductButton").addEventListener("click", () => addMenuProductField());
+
+function openMenuModal(menu) {
+  const form = document.getElementById("menuForm");
+  form.reset();
+  document.getElementById("menuRecordId").value = menu ? menu.id : "";
+  document.getElementById("menuModalTitle").textContent = menu ? "Edit menu" : "Create a menu";
+  document.getElementById("saveMenuButton").textContent = menu ? "Save changes" : "Save menu & create QR";
+  const selectedTheme = MENU_THEMES.includes(menu && menu.theme) ? menu.theme : "light";
+  document.querySelector(`input[name="menuTheme"][value="${selectedTheme}"]`).checked = true;
+  const fields = document.getElementById("menuProductFields");
+  fields.replaceChildren();
+
+  if (menu) {
+    document.getElementById("menuName").value = menu.name;
+    document.getElementById("menuWhatsApp").value = menu.whatsapp || "";
+    (menu.products || []).forEach((product) => addMenuProductField(product));
+  } else {
+    addMenuProductField();
+  }
+  menuModal.showModal();
+}
+
+function addMenuProductField(product) {
+  const row = document.createElement("div");
+  row.className = "menu-product-row";
+  row.dataset.productId = product && product.id ? product.id : createId();
+
+  const details = document.createElement("div");
+  details.className = "menu-product-inputs";
+  const name = document.createElement("input");
+  name.className = "product-name";
+  name.type = "text";
+  name.placeholder = "Product name";
+  name.setAttribute("aria-label", "Product name");
+  name.required = true;
+  name.value = product ? product.name : "";
+
+  const description = document.createElement("input");
+  description.className = "product-description";
+  description.type = "text";
+  description.placeholder = "Description (optional)";
+  description.setAttribute("aria-label", "Product description");
+  description.value = product ? product.description || "" : "";
+
+  const price = document.createElement("input");
+  price.className = "product-price";
+  price.type = "number";
+  price.min = "0";
+  price.step = "0.01";
+  price.placeholder = "Price in DH";
+  price.setAttribute("aria-label", "Price in DH");
+  price.required = true;
+  price.value = product ? product.price : "";
+
+  const remove = document.createElement("button");
+  remove.className = "icon-button danger-button remove-product";
+  remove.type = "button";
+  remove.setAttribute("aria-label", "Remove product");
+  remove.textContent = "×";
+  remove.addEventListener("click", () => row.remove());
+
+  details.append(name, description, price);
+  row.append(details, remove);
+  document.getElementById("menuProductFields").appendChild(row);
+}
+
+document.getElementById("menuForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const rows = [...document.querySelectorAll("#menuProductFields .menu-product-row")];
+  if (!rows.length) {
+    showToast("Add at least one product to the menu");
+    return;
+  }
+  const id = document.getElementById("menuRecordId").value || createId();
+  const existing = state.menus.find((menu) => menu.id === id);
+  const menu = {
+    id,
+    name: document.getElementById("menuName").value.trim(),
+    whatsapp: normalizeWhatsAppPhone(document.getElementById("menuWhatsApp").value),
+    theme: document.querySelector('input[name="menuTheme"]:checked').value,
+    products: rows.map((row) => ({
+      id: row.dataset.productId || createId(),
+      name: row.querySelector(".product-name").value.trim(),
+      description: row.querySelector(".product-description").value.trim(),
+      price: Number(row.querySelector(".product-price").value)
+    })),
+    qrId: existing ? existing.qrId : ""
+  };
+  if (menu.whatsapp.length < 8 || menu.whatsapp.length > 15) {
+    showToast("Enter a valid WhatsApp number with country code");
+    return;
+  }
+
+  try {
+    await saveMenu(menu);
+    menuModal.close();
+    showToast(existing ? "Menu updated" : "Menu created with its QR code");
+  } catch (error) {
+    showToast(`Could not save menu: ${error.message}`);
+  }
+});
+
+document.getElementById("menusList").addEventListener("click", (event) => {
+  const edit = event.target.closest("[data-edit-menu]");
+  const remove = event.target.closest("[data-delete-menu]");
+  const download = event.target.closest("[data-download-menu-qr]");
+  if (edit) openMenuModal(state.menus[Number(edit.dataset.editMenu)]);
+  else if (remove) deleteRecord("menus", state.menus[Number(remove.dataset.deleteMenu)].id);
+  else if (download) {
+    const menu = state.menus[Number(download.dataset.downloadMenu)];
+    const record = state.qrs.find((qr) => qr.id === menu.qrId);
+    if (record) downloadQrRecord(record);
+  }
+});
+
+async function saveMenu(menu) {
+  const existing = state.menus.find((item) => item.id === menu.id);
+  let qrId = menu.qrId;
+  if (!qrId || !state.qrs.some((qr) => qr.id === qrId)) qrId = createId();
+  menu.qrId = qrId;
+  const qrData = {
+    id: qrId,
+    name: `${menu.name} menu`,
+    menuId: menu.id,
+    configured: true,
+    url: menuDestinationUrl(menu.id),
+    createdAt: new Date().toISOString()
+  };
+
+  if (demoMode) {
+    menu.createdAt = existing ? existing.createdAt : new Date().toISOString();
+    menu.updatedAt = new Date().toISOString();
+    const menuIndex = state.menus.findIndex((item) => item.id === menu.id);
+    if (menuIndex === -1) state.menus.unshift(menu);
+    else state.menus[menuIndex] = { ...state.menus[menuIndex], ...menu };
+
+    const qrIndex = state.qrs.findIndex((item) => item.id === qrId);
+    if (qrIndex === -1) state.qrs.unshift(qrData);
+    else state.qrs[qrIndex] = { ...state.qrs[qrIndex], ...qrData };
+    saveDemoData();
+  } else if (db && currentUser) {
+    const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+    const menuPayload = {
+      name: menu.name,
+      whatsapp: menu.whatsapp,
+      theme: menu.theme,
+      products: menu.products,
+      qrId,
+      ownerUid: currentUser.uid,
+      createdAt: existing ? existing.createdAt : timestamp,
+      updatedAt: timestamp
+    };
+    const qrPayload = {
+      name: qrData.name,
+      menuId: menu.id,
+      configured: true,
+      url: qrData.url,
+      ownerUid: currentUser.uid,
+      createdAt: state.qrs.find((qr) => qr.id === qrId)?.createdAt || timestamp,
+      updatedAt: timestamp
+    };
+    const userRef = db.collection("users").doc(currentUser.uid);
+    const batch = db.batch();
+    batch.set(userRef.collection("menus").doc(menu.id), menuPayload, { merge: true });
+    batch.set(db.collection("publicMenus").doc(menu.id), menuPayload, { merge: true });
+    batch.set(userRef.collection("qrs").doc(qrId), qrPayload, { merge: true });
+    batch.set(db.collection("qrCodes").doc(qrId), qrPayload, { merge: true });
+    await batch.commit();
+    await loadCloudData();
+  }
+  renderAll();
+}
+
+function createId() {
+  return typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function menuDestinationUrl(menuId) {
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("menu", menuId);
+  return url.toString();
+}
+
+function normalizeWhatsAppPhone(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  return digits;
+}
+
+const publicCart = new Map();
+let activePublicMenu = null;
+
+async function handlePublicMenu(menuId) {
+  let menu = null;
+  if (demoMode) {
+    menu = state.menus.find((item) => item.id === menuId) || null;
+  } else if (db) {
+    const snapshot = await db.collection("publicMenus").doc(menuId).get();
+    if (snapshot.exists) menu = { id: snapshot.id, ...snapshot.data() };
+  }
+
+  authScreen.classList.add("hidden");
+  appScreen.classList.add("hidden");
+  document.getElementById("publicMenuScreen").classList.remove("hidden");
+  if (!menu) {
+    activePublicMenu = null;
+    document.getElementById("publicMenuName").textContent = "Menu not found";
+    document.getElementById("publicMenuProducts").innerHTML = '<div class="empty-state">This menu is unavailable.</div>';
+    publicCart.clear();
+    renderPublicCart([]);
+    return;
+  }
+  renderPublicMenu(menu);
+}
+
+function renderPublicMenu(menu) {
+  activePublicMenu = menu;
+  publicCart.clear();
+  const screen = document.getElementById("publicMenuScreen");
+  screen.classList.remove(...MENU_THEMES.map((theme) => `theme-${theme}`));
+  const theme = MENU_THEMES.includes(menu.theme) ? menu.theme : "light";
+  screen.classList.add(`theme-${theme}`);
+  document.getElementById("publicMenuName").textContent = menu.name;
+
+  const products = Array.isArray(menu.products) ? menu.products : [];
+  const productContainer = document.getElementById("publicMenuProducts");
+  if (!products.length) {
+    productContainer.innerHTML = '<div class="empty-state">No products in this menu yet.</div>';
+  } else {
+    productContainer.innerHTML = products.map((product, index) => `
+      <article class="public-product-card">
+        <div><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(product.description || "")}</p></div>
+        <div class="public-product-footer"><strong>${formatCurrency(product.price)}</strong><button class="primary-button touch-button" type="button" data-public-add="${index}">＋ Add</button></div>
+      </article>
+    `).join("");
+  }
+  renderPublicCart(products);
+}
+
+function renderPublicCart(products) {
+  const container = document.getElementById("publicCartItems");
+  const entries = [...publicCart.entries()].filter(([index, quantity]) => products[index] && quantity > 0);
+  const count = entries.reduce((sum, [, quantity]) => sum + quantity, 0);
+  const total = entries.reduce((sum, [index, quantity]) => sum + Number(products[index].price || 0) * quantity, 0);
+  document.getElementById("publicCartCount").textContent = `${count} ${count === 1 ? "item" : "items"}`;
+  document.getElementById("publicCartTotal").textContent = formatCurrency(total);
+  const orderLink = document.getElementById("sendWhatsAppOrder");
+  const phone = activePublicMenu ? normalizeWhatsAppPhone(activePublicMenu.whatsapp) : "";
+  if (count && phone.length >= 8 && phone.length <= 15) {
+    const lines = entries.map(([index, quantity]) =>
+      `- ${products[index].name} x${quantity}: ${formatCurrency(Number(products[index].price) * quantity)}`
+    );
+    const message = [
+      `Bonjour, je souhaite commander depuis le menu ${activePublicMenu.name}:`,
+      ...lines,
+      `Total: ${formatCurrency(total)}`
+    ].join("\n");
+    orderLink.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    orderLink.setAttribute("aria-disabled", "false");
+    orderLink.textContent = "Order via WhatsApp";
+  } else {
+    orderLink.href = "#";
+    orderLink.setAttribute("aria-disabled", "true");
+    orderLink.textContent = phone ? "Add products to order" : "WhatsApp not configured";
+  }
+
+  if (!entries.length) {
+    container.innerHTML = '<p class="cart-empty">Tap products to build your selection.</p>';
+    return;
+  }
+  container.innerHTML = entries.map(([index, quantity]) => `
+    <div class="cart-line">
+      <div><strong>${escapeHtml(products[index].name)}</strong><small>${formatCurrency(Number(products[index].price) * quantity)}</small></div>
+      <div class="quantity-control">
+        <button type="button" aria-label="Remove one" data-cart-change="${index}" data-delta="-1">−</button>
+        <span>${quantity}</span>
+        <button type="button" aria-label="Add one" data-cart-change="${index}" data-delta="1">＋</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+document.getElementById("publicMenuProducts").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-public-add]");
+  if (!button || !activePublicMenu) return;
+  const index = Number(button.dataset.publicAdd);
+  publicCart.set(index, (publicCart.get(index) || 0) + 1);
+  renderPublicCart(activePublicMenu.products || []);
+});
+
+document.getElementById("publicCartItems").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-cart-change]");
+  if (!button || !activePublicMenu) return;
+  const index = Number(button.dataset.cartChange);
+  const quantity = (publicCart.get(index) || 0) + Number(button.dataset.delta);
+  if (quantity > 0) publicCart.set(index, quantity);
+  else publicCart.delete(index);
+  renderPublicCart(activePublicMenu.products || []);
+});
+
+document.getElementById("sendWhatsAppOrder").addEventListener("click", (event) => {
+  if (event.currentTarget.getAttribute("aria-disabled") === "true") event.preventDefault();
+});
 
 function recordActions(collection, id) {
   const safeId = escapeHtml(id);
@@ -462,13 +821,37 @@ async function deleteRecord(collectionName, id) {
 
   try {
     if (demoMode) {
-      state[collectionName] = state[collectionName].filter((item) => item.id !== id);
+      if (collectionName === "menus") {
+        state.menus = state.menus.filter((item) => item.id !== id);
+        state.qrs = state.qrs.filter((item) => item.id !== record.qrId && item.menuId !== id);
+      } else {
+        state[collectionName] = state[collectionName].filter((item) => item.id !== id);
+        if (collectionName === "qrs" && record.menuId) {
+          const menu = state.menus.find((item) => item.id === record.menuId);
+          if (menu) menu.qrId = "";
+        }
+      }
       saveDemoData();
     } else if (db && currentUser) {
-      if (collectionName === "qrs") {
+      if (collectionName === "menus") {
+        const batch = db.batch();
+        batch.delete(db.collection("users").doc(currentUser.uid).collection("menus").doc(id));
+        batch.delete(db.collection("publicMenus").doc(id));
+        const qrIds = new Set(state.qrs.filter((qr) => qr.menuId === id).map((qr) => qr.id));
+        if (record.qrId) qrIds.add(record.qrId);
+        qrIds.forEach((qrId) => {
+          batch.delete(db.collection("users").doc(currentUser.uid).collection("qrs").doc(qrId));
+          batch.delete(db.collection("qrCodes").doc(qrId));
+        });
+        await batch.commit();
+      } else if (collectionName === "qrs") {
         const batch = db.batch();
         batch.delete(db.collection("users").doc(currentUser.uid).collection("qrs").doc(id));
         batch.delete(db.collection("qrCodes").doc(id));
+        if (record.menuId) {
+          batch.set(db.collection("users").doc(currentUser.uid).collection("menus").doc(record.menuId), { qrId: "" }, { merge: true });
+          batch.set(db.collection("publicMenus").doc(record.menuId), { qrId: "" }, { merge: true });
+        }
         await batch.commit();
       } else {
         await db.collection("users").doc(currentUser.uid).collection(collectionName).doc(id).delete();
@@ -644,6 +1027,10 @@ document.getElementById("qrHistory").addEventListener("click", (event) => {
   }
   if (!button) return;
   const record = state.qrs[Number(button.dataset.download)];
+  downloadQrRecord(record);
+});
+
+function downloadQrRecord(record) {
   const target = document.createElement("div");
   new QRCode(target, { text: qrLandingUrl(record), width: 500, height: 500, correctLevel: QRCode.CorrectLevel.H });
   setTimeout(() => {
@@ -658,7 +1045,7 @@ document.getElementById("qrHistory").addEventListener("click", (event) => {
     }
     link.click();
   }, 100);
-});
+}
 
 document.getElementById("globalSearch").addEventListener("input", (event) => {
   const query = event.target.value.toLowerCase().trim();

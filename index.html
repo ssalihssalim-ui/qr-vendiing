@@ -78,6 +78,9 @@
         <button class="nav-item" data-page="qr">
           <span class="nav-icon">▦</span><span>QR Codes</span>
         </button>
+        <button class="nav-item" data-page="menus">
+          <span class="nav-icon">☷</span><span>Menus</span>
+        </button>
         <button class="nav-item" data-page="sales">
           <span class="nav-icon">↗</span><span>Sales</span>
         </button>
@@ -127,8 +130,8 @@
             <span class="trend">Active</span>
           </article>
           <article class="metric-card">
-            <div class="metric-icon green">$</div>
-            <div><p>Total sales</p><strong id="salesTotal">$0</strong></div>
+            <div class="metric-icon green">DH</div>
+            <div><p>Total sales</p><strong id="salesTotal">0 DH</strong></div>
             <span class="trend">All time</span>
           </article>
         </div>
@@ -204,8 +207,41 @@
           <div id="salesTable" class="table-wrap"></div>
         </section>
       </div>
+
+      <div id="pageMenus" class="page">
+        <div class="page-heading">
+          <div><p class="eyebrow">DIGITAL MENU</p><h1>Menus tactiles</h1></div>
+          <button id="addMenuButton" class="primary-button compact">Create menu <span>＋</span></button>
+        </div>
+        <p class="page-description">Create a touch-friendly menu with products and prices in DH. Every new menu gets its own QR code.</p>
+        <div id="menusList" class="menus-grid"></div>
+      </div>
     </section>
   </div>
+
+  <main id="publicMenuScreen" class="public-menu-screen hidden">
+    <header class="public-menu-header">
+      <div class="brand">
+        <span class="brand-mark"><i></i><i></i><i></i></span><span>Nexa Menu</span>
+      </div>
+      <span class="currency-badge">Prices in DH</span>
+    </header>
+    <section class="public-menu-content">
+      <div class="public-menu-title">
+        <p class="eyebrow">MENU</p>
+        <h1 id="publicMenuName">Menu</h1>
+        <p>Tap a product to add it to your selection.</p>
+      </div>
+      <div id="publicMenuProducts" class="public-menu-products"></div>
+      <aside class="public-cart">
+        <div class="public-cart-heading"><h2>Your selection</h2><span id="publicCartCount">0 items</span></div>
+        <div id="publicCartItems"><p class="cart-empty">Tap products to build your selection.</p></div>
+        <div class="public-cart-total"><span>Total</span><strong id="publicCartTotal">0 DH</strong></div>
+          <a id="sendWhatsAppOrder" class="primary-button order-button" href="#" target="_blank" rel="noopener" aria-disabled="true">Order via WhatsApp</a>
+          <p class="cart-note">WhatsApp opens with your order. You confirm sending in WhatsApp; payment is not processed here.</p>
+      </aside>
+    </section>
+  </main>
 
   <dialog id="clientModal" class="modal">
     <form id="clientForm" method="dialog">
@@ -229,7 +265,7 @@
       </div>
       <input id="saleRecordId" type="hidden">
       <label class="field"><span>Client</span><input id="saleClient" type="text" required placeholder="Client name"></label>
-      <label class="field"><span>Amount</span><input id="saleAmount" type="number" min="0" step="0.01" required placeholder="250.00"></label>
+      <label class="field"><span>Amount (DH)</span><input id="saleAmount" type="number" min="0" step="0.01" required placeholder="250.00"></label>
       <label class="field"><span>Description</span><input id="saleDescription" type="text" placeholder="QR campaign package"></label>
       <button class="primary-button" type="submit">Save sale</button>
     </form>
@@ -246,6 +282,32 @@
       <label class="field"><span>Destination link</span><input id="editQrUrl" type="url" placeholder="Not configured yet"></label>
       <p class="auth-switch">Changing the destination will not change the QR image you already printed.</p>
       <button class="primary-button" type="submit">Save changes</button>
+    </form>
+  </dialog>
+
+  <dialog id="menuModal" class="modal menu-modal">
+    <form id="menuForm" method="dialog">
+      <div class="modal-heading">
+        <div><p class="eyebrow">DIGITAL MENU</p><h2 id="menuModalTitle">Create a menu</h2></div>
+        <button type="button" class="close-modal" data-close="menuModal">×</button>
+      </div>
+      <input id="menuRecordId" type="hidden">
+      <label class="field"><span>Menu name</span><input id="menuName" type="text" required placeholder="Restaurant menu"></label>
+      <label class="field"><span>Restaurant WhatsApp (international format)</span><input id="menuWhatsApp" type="tel" required placeholder="+212 6 00 00 00 00"></label>
+      <fieldset class="theme-fieldset">
+        <legend>Menu design</legend>
+        <div class="theme-options">
+          <label class="theme-option"><input type="radio" name="menuTheme" value="light" checked><span class="theme-swatch theme-swatch-light"></span><span>White</span></label>
+          <label class="theme-option"><input type="radio" name="menuTheme" value="dark"><span class="theme-swatch theme-swatch-dark"></span><span>Black</span></label>
+          <label class="theme-option"><input type="radio" name="menuTheme" value="orange"><span class="theme-swatch theme-swatch-orange"></span><span>Orange</span></label>
+          <label class="theme-option"><input type="radio" name="menuTheme" value="forest"><span class="theme-swatch theme-swatch-forest"></span><span>Green</span></label>
+          <label class="theme-option"><input type="radio" name="menuTheme" value="ocean"><span class="theme-swatch theme-swatch-ocean"></span><span>Blue</span></label>
+          <label class="theme-option"><input type="radio" name="menuTheme" value="rose"><span class="theme-swatch theme-swatch-rose"></span><span>Rose</span></label>
+        </div>
+      </fieldset>
+      <div class="products-heading"><div><strong>Products</strong><small>Prices are in DH</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
+      <div id="menuProductFields" class="menu-product-fields"></div>
+      <button id="saveMenuButton" class="primary-button" type="submit">Save menu & create QR</button>
     </form>
   </dialog>
 
