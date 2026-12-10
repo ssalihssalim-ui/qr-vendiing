@@ -707,6 +707,7 @@ async function saveMenu(menu) {
     const menuPayload = {
       name: menu.name,
       whatsapp: menu.whatsapp,
+      logoUrl: menu.logoUrl,
       storeType: menu.storeType,
       designId: menu.designId,
       theme: menu.theme,
@@ -864,6 +865,7 @@ function renderPublicMenu(menu) {
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
   document.getElementById("publicMenuType").textContent = businessType.label;
+  document.getElementById("publicMenuBrandName").textContent = menu.name;
   document.getElementById("publicMenuHeroMark").textContent = businessType.artSymbol;
   document.getElementById("publicMenuEyebrow").textContent = businessType.eyebrow;
   document.getElementById("publicMenuName").textContent = menu.name;
@@ -881,6 +883,20 @@ function renderPublicMenu(menu) {
   }
 
   const products = Array.isArray(menu.products) ? menu.products : [];
+  const heroArt = document.querySelector(".public-menu-hero-art");
+  const heroImage = document.getElementById("publicMenuHeroImage");
+  const featuredProduct = products.find((product) => product.imageUrl);
+  if (featuredProduct) {
+    heroImage.src = featuredProduct.imageUrl;
+    heroImage.hidden = false;
+    heroArt.classList.add("has-image");
+    document.getElementById("publicMenuHeroMark").hidden = true;
+  } else {
+    heroImage.removeAttribute("src");
+    heroImage.hidden = true;
+    heroArt.classList.remove("has-image");
+    document.getElementById("publicMenuHeroMark").hidden = false;
+  }
   const productContainer = document.getElementById("publicMenuProducts");
   if (!products.length) {
     productContainer.innerHTML = '<div class="empty-state">No products in this menu yet.</div>';

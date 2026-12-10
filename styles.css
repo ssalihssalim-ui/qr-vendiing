@@ -485,8 +485,12 @@ tbody tr:last-child td { border-bottom: 0; }
 .public-menu-hero-orbit { position: absolute; inset: 5%; border: 1px solid var(--menu-line); border-radius: 50%; transform: rotate(-24deg) scaleX(.78); }
 .public-menu-hero-orbit::before, .public-menu-hero-orbit::after { position: absolute; inset: 13%; border: 1px dashed var(--menu-accent); border-radius: 50%; content: ""; opacity: .45; }
 .public-menu-hero-orbit::after { inset: 29%; border-style: solid; opacity: .22; }
+.public-menu-hero-image { position: absolute; z-index: 1; inset: 8%; width: 84%; height: 84%; border: 7px solid var(--menu-surface); border-radius: 30px; object-fit: cover; box-shadow: 0 24px 55px rgba(20,25,40,.2); transform: rotate(4deg); }
+.public-menu-hero-image[hidden] { display: none; }
+.public-menu-hero-art.has-image::after { position: absolute; z-index: 2; inset: 8%; border-radius: 24px; background: linear-gradient(180deg, transparent 62%, rgba(15,18,26,.22)); content: ""; pointer-events: none; }
 .public-menu-hero-mark { position: relative; z-index: 1; width: 142px; height: 142px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.55); border-radius: 42px; color: var(--menu-accent-ink); background: var(--menu-accent); box-shadow: 0 25px 55px color-mix(in srgb, var(--menu-accent) 32%, transparent); font-size: 68px; transform: rotate(-8deg); }
-.public-menu-hero-caption { position: absolute; z-index: 2; right: 0; bottom: 13%; border: 1px solid var(--menu-line); border-radius: 99px; padding: 10px 13px; color: var(--menu-muted); background: var(--menu-surface); font-size: 9px; font-weight: 800; letter-spacing: .14em; }
+.public-menu-hero-mark[hidden] { display: none; }
+.public-menu-hero-caption { position: absolute; z-index: 3; right: 0; bottom: 13%; border: 1px solid var(--menu-line); border-radius: 99px; padding: 10px 13px; color: var(--menu-muted); background: var(--menu-surface); font-size: 9px; font-weight: 800; letter-spacing: .14em; }
 .public-menu-content { width: min(1100px, calc(100% - 32px)); display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, .8fr); align-items: start; gap: 20px; margin: 18px auto 28px; }
 .public-menu-products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 13px; }
 .public-product-card, .public-cart { border: 1px solid var(--menu-line); border-radius: var(--menu-radius); background: var(--menu-surface); box-shadow: var(--menu-shadow); }
@@ -614,13 +618,15 @@ tbody tr:last-child td { border-bottom: 0; }
   .page-heading h1 { font-size: 24px; }
   .menus-grid { grid-template-columns: 1fr; }
   .menu-product-inputs { grid-template-columns: 1fr; }
-  .public-menu-header { padding: 0 16px; }
+  .public-menu-header { height: auto; min-height: 64px; gap: 8px; padding: 8px 12px; }
+  .public-menu-header .brand { min-width: 0; gap: 7px; white-space: nowrap; }
+  .public-menu-header .brand > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .public-menu-hero { min-height: 0; grid-template-columns: 1fr; margin-top: 16px; border-radius: 22px; padding: 25px; }
   .public-menu-hero-art { width: 180px; }
   .public-menu-hero-mark { width: 100px; height: 100px; border-radius: 30px; font-size: 48px; }
   .public-menu-hero-caption { right: -3px; bottom: 8%; }
-  .public-menu-badges { gap: 5px; }
-  .store-type-badge, .currency-badge { padding: 6px 8px; font-size: 9px; }
+  .public-menu-badges { flex: 0 0 auto; gap: 4px; white-space: nowrap; }
+  .store-type-badge, .currency-badge { padding: 6px 7px; font-size: 8px; white-space: nowrap; }
   .public-menu-products, .store-bar .public-menu-products, .store-pharmacy .public-menu-products, .store-eyewear .public-menu-products { grid-template-columns: 1fr; }
   .store-office .public-product-card { grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; }
   .store-office .public-product-visual { height: 100px; }
