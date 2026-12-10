@@ -67,36 +67,42 @@ const BUSINESS_TYPES = {
   snack: {
     label: "Snack / Fast food",
     defaultDesignId: "street-amber",
+    artSymbol: "✦",
     eyebrow: "FAST FOOD",
     intro: "Build your order from our freshly prepared favourites."
   },
   restaurant: {
     label: "Restaurant",
     defaultDesignId: "luxe-emerald",
+    artSymbol: "✣",
     eyebrow: "RESTAURANT",
     intro: "Explore our menu, prepared with care and quality ingredients."
   },
   bar: {
     label: "Bar / Café",
     defaultDesignId: "midnight-coral",
+    artSymbol: "✧",
     eyebrow: "BAR & CAFÉ",
     intro: "Discover drinks and favourites for every moment."
   },
   office: {
     label: "Office / Services",
     defaultDesignId: "minimal-ocean",
+    artSymbol: "▦",
     eyebrow: "SERVICES",
     intro: "Explore our services and contact us to place a request."
   },
   pharmacy: {
     label: "Pharmacy",
     defaultDesignId: "nordic-emerald",
+    artSymbol: "＋",
     eyebrow: "PHARMACY",
     intro: "Browse our available products and contact our pharmacy with questions."
   },
   eyewear: {
     label: "Eyewear / Sunglasses",
     defaultDesignId: "editorial-violet",
+    artSymbol: "◉",
     eyebrow: "EYEWEAR",
     intro: "Discover our eyewear collection and find your next favourite pair."
   }
@@ -405,8 +411,33 @@ function renderMenus() {
 }
 
 const menuModal = document.getElementById("menuModal");
+const menuLogoInput = document.getElementById("menuLogoInput");
+const menuLogoPreview = document.getElementById("menuLogoPreview");
+const removeMenuLogoButton = document.getElementById("removeMenuLogo");
 document.getElementById("addMenuButton").addEventListener("click", () => openMenuModal());
 document.getElementById("addProductButton").addEventListener("click", () => addMenuProductField());
+menuLogoInput.addEventListener("change", () => {
+  const file = menuLogoInput.files && menuLogoInput.files[0];
+  if (!file) return;
+  if (menuLogoPreview.dataset.objectUrl) URL.revokeObjectURL(menuLogoPreview.dataset.objectUrl);
+  menuLogoPreview.dataset.objectUrl = URL.createObjectURL(file);
+  menuLogoPreview.src = menuLogoPreview.dataset.objectUrl;
+  menuLogoPreview.hidden = false;
+  removeMenuLogoButton.hidden = false;
+  menuLogoInput.dataset.removeLogo = "false";
+});
+removeMenuLogoButton.addEventListener("click", () => {
+  const currentMenu = state.menus.find((item) => item.id === document.getElementById("menuRecordId").value);
+  menuLogoInput.value = "";
+  menuLogoInput.dataset.removeLogo = currentMenu && currentMenu.logoUrl ? "true" : "false";
+  if (menuLogoPreview.dataset.objectUrl) {
+    URL.revokeObjectURL(menuLogoPreview.dataset.objectUrl);
+    delete menuLogoPreview.dataset.objectUrl;
+  }
+  menuLogoPreview.removeAttribute("src");
+  menuLogoPreview.hidden = true;
+  removeMenuLogoButton.hidden = true;
+});
 document.getElementById("menuDesignSearch").addEventListener("input", (event) => {
   renderMenuDesignGallery(event.target.value, document.getElementById("menuDesignId").value);
 });
@@ -429,6 +460,21 @@ function openMenuModal(menu) {
   document.getElementById("menuRecordId").value = menu ? menu.id : "";
   document.getElementById("menuModalTitle").textContent = menu ? "Edit menu" : "Create a menu";
   document.getElementById("saveMenuButton").textContent = menu ? "Save changes" : "Save menu & create QR";
+  menuLogoInput.value = "";
+  menuLogoInput.dataset.removeLogo = "false";
+  if (menuLogoPreview.dataset.objectUrl) {
+    URL.revokeObjectURL(menuLogoPreview.dataset.objectUrl);
+    delete menuLogoPreview.dataset.objectUrl;
+  }
+  if (menu && menu.logoUrl) {
+    menuLogoPreview.src = menu.logoUrl;
+    menuLogoPreview.hidden = false;
+    removeMenuLogoButton.hidden = false;
+  } else {
+    menuLogoPreview.removeAttribute("src");
+    menuLogoPreview.hidden = true;
+    removeMenuLogoButton.hidden = true;
+  }
   const businessTypeId = menu && BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
   document.getElementById("menuBusinessType").value = businessTypeId;
   const legacyDesignId = menu && LEGACY_DESIGNS[menu.theme];
@@ -559,6 +605,9 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
     id,
     name: document.getElementById("menuName").value.trim(),
     whatsapp: normalizeWhatsAppPhone(document.getElementById("menuWhatsApp").value),
+    logoUrl: existing && existing.logoUrl ? existing.logoUrl : "",
+    logoFile: menuLogoInput.files && menuLogoInput.files[0] || null,
+    removeLogo: menuLogoInput.dataset.removeLogo === "true",
     storeType: document.getElementById("menuBusinessType").value,
     designId: design.id,
     theme: design.familyId,
@@ -602,6 +651,18 @@ document.getElementById("menusList").addEventListener("click", (event) => {
 
 async function saveMenu(menu) {
   const existing = state.menus.find((item) => item.id === menu.id);
+  if (menu.logoFile) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(menu.logoFile.type)) {
+      throw new Error("Choose a JPG, PNG, or WebP logo");
+    }
+    if (menu.logoFile.size > 10 * 1024 * 1024) throw new Error("Choose a logo smaller than 10 MB");
+    menu.logoUrl = await compressImageAsDataUrl(menu.logoFile);
+  } else if (menu.removeLogo) {
+    menu.logoUrl = "";
+  }
+  delete menu.logoFile;
+  delete menu.removeLogo;
+
   menu.products = await Promise.all(menu.products.map(async (product) => {
     const { imageFile, ...savedProduct } = product;
     if (!imageFile) return savedProduct;
@@ -609,12 +670,13 @@ async function saveMenu(menu) {
       throw new Error("Choose a JPG, PNG, or WebP image");
     }
     if (imageFile.size > 10 * 1024 * 1024) throw new Error("Choose a photo smaller than 10 MB");
-    return { ...savedProduct, imageUrl: await compressImageToDataUrl(imageFile), imagePath: "" };
+    return { ...savedProduct, imageUrl: await compressImageAsDataUrl(imageFile), imagePath: "" };
   }));
   const imageDataUrlLength = menu.products.reduce((sum, product) =>
     sum + (isMenuImageDataUrl(product.imageUrl) ? product.imageUrl.length : 0), 0);
-  if (imageDataUrlLength > MAX_MENU_IMAGE_DATA_URL_LENGTH) {
-    throw new Error("Compressed photos are too large together. Remove a photo or choose fewer photos (350 KB total per menu).");
+  const totalImageDataUrlLength = imageDataUrlLength + (isMenuImageDataUrl(menu.logoUrl) ? menu.logoUrl.length : 0);
+  if (totalImageDataUrlLength > MAX_MENU_IMAGE_DATA_URL_LENGTH) {
+    throw new Error("Compressed photos and logo are too large together. Remove a photo or choose fewer images (350 KB total per menu).");
   }
 
   let qrId = menu.qrId;
@@ -688,7 +750,7 @@ function readFileAsDataUrl(file) {
   });
 }
 
-async function compressImageToDataUrl(file) {
+async function compressImageAsDataUrl(file) {
   const image = await new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const element = new Image();
@@ -802,22 +864,50 @@ function renderPublicMenu(menu) {
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
   document.getElementById("publicMenuType").textContent = businessType.label;
+  document.getElementById("publicMenuHeroMark").textContent = businessType.artSymbol;
   document.getElementById("publicMenuEyebrow").textContent = businessType.eyebrow;
   document.getElementById("publicMenuName").textContent = menu.name;
   document.getElementById("publicMenuIntro").textContent = businessType.intro;
+  const logoContainer = document.getElementById("publicMenuLogo");
+  logoContainer.replaceChildren();
+  if (menu.logoUrl) {
+    const logo = document.createElement("img");
+    logo.src = menu.logoUrl;
+    logo.alt = `${menu.name} logo`;
+    logoContainer.appendChild(logo);
+    logoContainer.hidden = false;
+  } else {
+    logoContainer.hidden = true;
+  }
 
   const products = Array.isArray(menu.products) ? menu.products : [];
   const productContainer = document.getElementById("publicMenuProducts");
   if (!products.length) {
     productContainer.innerHTML = '<div class="empty-state">No products in this menu yet.</div>';
   } else {
-    productContainer.innerHTML = products.map((product, index) => `
-      <article class="public-product-card">
-        ${product.imageUrl ? `<img class="public-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy">` : ""}
-        <div class="public-product-info"><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(product.description || "")}</p></div>
-        <div class="public-product-footer"><strong>${formatCurrency(product.price)}</strong><button class="primary-button touch-button" type="button" data-public-add="${index}">＋ Add</button></div>
-      </article>
-    `).join("");
+    productContainer.innerHTML = products.map((product, index) => {
+      const productName = String(product.name || "Product");
+      const visual = product.imageUrl
+        ? `<img class="public-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(productName)}" loading="lazy">`
+        : `<span class="public-product-placeholder">${escapeHtml(productName.charAt(0).toUpperCase())}</span>`;
+      return `
+        <article class="public-product-card">
+          <div class="public-product-visual">
+            ${visual}
+            <span class="public-product-number">${String(index + 1).padStart(2, "0")}</span>
+          </div>
+          <div class="public-product-info">
+            <span class="public-product-kicker">${escapeHtml(businessType.label)}</span>
+            <h2>${escapeHtml(productName)}</h2>
+            <p>${escapeHtml(product.description || "")}</p>
+            <div class="public-product-footer">
+              <strong>${formatCurrency(product.price)}</strong>
+              <button class="primary-button touch-button" type="button" data-public-add="${index}">Add to order <span>＋</span></button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join("");
   }
   renderPublicCart(products);
 }

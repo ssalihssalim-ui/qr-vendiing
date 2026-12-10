@@ -229,12 +229,21 @@
         <span class="currency-badge">Prices in DH</span>
       </div>
     </header>
-    <section class="public-menu-content">
-      <div class="public-menu-title">
+    <section class="public-menu-hero">
+      <div class="public-menu-hero-copy">
+        <div id="publicMenuLogo" class="public-menu-logo" hidden></div>
         <p id="publicMenuEyebrow" class="eyebrow">RESTAURANT</p>
         <h1 id="publicMenuName">Menu</h1>
         <p id="publicMenuIntro">Explore our menu and place an order.</p>
+        <a class="public-menu-explore" href="#publicMenuProducts">Explore the collection <span>↓</span></a>
       </div>
+      <div class="public-menu-hero-art" aria-hidden="true">
+        <span id="publicMenuHeroMark" class="public-menu-hero-mark">✦</span>
+        <span class="public-menu-hero-caption">CURATED FOR YOU</span>
+        <span class="public-menu-hero-orbit"></span>
+      </div>
+    </section>
+    <section class="public-menu-content">
       <div id="publicMenuProducts" class="public-menu-products"></div>
       <aside class="public-cart">
         <div class="public-cart-heading"><h2>Your selection</h2><span id="publicCartCount">0 items</span></div>
@@ -297,6 +306,15 @@
       <input id="menuRecordId" type="hidden">
       <label class="field"><span>Menu name</span><input id="menuName" type="text" required placeholder="Restaurant menu"></label>
       <label class="field"><span>Business WhatsApp (international format)</span><input id="menuWhatsApp" type="tel" required placeholder="+212 6 00 00 00 00"></label>
+      <div class="field menu-logo-field">
+        <span>Shop logo (optional)</span>
+        <div class="menu-logo-control">
+          <img id="menuLogoPreview" class="menu-logo-preview" alt="Shop logo preview" hidden>
+          <input id="menuLogoInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a shop logo">
+        </div>
+        <button id="removeMenuLogo" class="text-button danger-button" type="button" hidden>Remove logo</button>
+        <small class="business-type-hint">Logo is automatically compressed and included in the 350 KB total image limit.</small>
+      </div>
       <label class="field"><span>Type of business</span>
         <select id="menuBusinessType">
           <option value="snack">Snack / Fast food</option>
@@ -311,7 +329,7 @@
       <label class="field"><span>Search 56 designs</span><input id="menuDesignSearch" type="search" placeholder="Minimal, bistro, orange..."></label>
       <input id="menuDesignId" type="hidden" value="minimal-violet">
       <div id="menuDesignGallery" class="design-gallery" role="group" aria-label="Choose a menu design"></div>
-      <div class="products-heading"><div><strong>Products</strong><small>Prices in DH · Photos are compressed (120 KB each, 350 KB total per menu)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
+      <div class="products-heading"><div><strong>Products</strong><small>Prices in DH · JPG, PNG or WebP photos (120 KB each, 350 KB total including logo)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
       <div id="menuProductFields" class="menu-product-fields"></div>
       <button id="saveMenuButton" class="primary-button" type="submit">Save menu & create QR</button>
     </form>
