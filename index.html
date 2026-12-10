@@ -213,7 +213,7 @@
           <div><p class="eyebrow">DIGITAL MENU</p><h1>Menus tactiles</h1></div>
           <button id="addMenuButton" class="primary-button compact">Create menu <span>＋</span></button>
         </div>
-        <p class="page-description">Create a touch-friendly menu with products and prices in DH. Every new menu gets its own QR code.</p>
+        <p class="page-description">Create a touch-friendly menu with photos, prices in DH, a WhatsApp order link and more than 50 professional designs.</p>
         <div id="menusList" class="menus-grid"></div>
       </div>
     </section>
@@ -294,18 +294,10 @@
       <input id="menuRecordId" type="hidden">
       <label class="field"><span>Menu name</span><input id="menuName" type="text" required placeholder="Restaurant menu"></label>
       <label class="field"><span>Restaurant WhatsApp (international format)</span><input id="menuWhatsApp" type="tel" required placeholder="+212 6 00 00 00 00"></label>
-      <fieldset class="theme-fieldset">
-        <legend>Menu design</legend>
-        <div class="theme-options">
-          <label class="theme-option"><input type="radio" name="menuTheme" value="light" checked><span class="theme-swatch theme-swatch-light"></span><span>White</span></label>
-          <label class="theme-option"><input type="radio" name="menuTheme" value="dark"><span class="theme-swatch theme-swatch-dark"></span><span>Black</span></label>
-          <label class="theme-option"><input type="radio" name="menuTheme" value="orange"><span class="theme-swatch theme-swatch-orange"></span><span>Orange</span></label>
-          <label class="theme-option"><input type="radio" name="menuTheme" value="forest"><span class="theme-swatch theme-swatch-forest"></span><span>Green</span></label>
-          <label class="theme-option"><input type="radio" name="menuTheme" value="ocean"><span class="theme-swatch theme-swatch-ocean"></span><span>Blue</span></label>
-          <label class="theme-option"><input type="radio" name="menuTheme" value="rose"><span class="theme-swatch theme-swatch-rose"></span><span>Rose</span></label>
-        </div>
-      </fieldset>
-      <div class="products-heading"><div><strong>Products</strong><small>Prices are in DH</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
+      <label class="field"><span>Search 56 menu designs</span><input id="menuDesignSearch" type="search" placeholder="Minimal, bistro, orange..."></label>
+      <input id="menuDesignId" type="hidden" value="minimal-violet">
+      <div id="menuDesignGallery" class="design-gallery" role="group" aria-label="Choose a menu design"></div>
+      <div class="products-heading"><div><strong>Products</strong><small>Prices in DH · JPG, PNG, WebP or GIF photos (5 MB max; 150 KB in demo)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
       <div id="menuProductFields" class="menu-product-fields"></div>
       <button id="saveMenuButton" class="primary-button" type="submit">Save menu & create QR</button>
     </form>
@@ -332,6 +324,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="firebase-config.js"></script>
   <script src="app.js"></script>

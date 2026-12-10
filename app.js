@@ -15,9 +15,52 @@ const password = document.getElementById("password");
 let isRegisterMode = false;
 let auth = null;
 let db = null;
+let storage = null;
 let currentUser = null;
 let demoMode = false;
-const MENU_THEMES = ["light", "dark", "orange", "forest", "ocean", "rose"];
+const DESIGN_FAMILIES = [
+  { id: "minimal", name: "Minimal", bg: "#f4f5f7", surface: "#ffffff", surfaceAlt: "#f8f9fb", text: "#242634", muted: "#737889", line: "#e5e7ed", radius: "16px", shadow: "0 8px 24px rgba(27,35,54,.06)" },
+  { id: "luxe", name: "Luxe", bg: "#f3eee5", surface: "#fffdf8", surfaceAlt: "#f8f1e4", text: "#352b25", muted: "#817263", line: "#e5d9c8", radius: "3px", shadow: "0 12px 30px rgba(69,49,26,.08)" },
+  { id: "bistro", name: "Bistro", bg: "#fff5e9", surface: "#fffaf2", surfaceAlt: "#f8ead8", text: "#37251a", muted: "#876e5a", line: "#edd9c4", radius: "10px", shadow: "0 7px 18px rgba(93,56,22,.07)" },
+  { id: "botanical", name: "Botanical", bg: "#edf5ef", surface: "#fbfefa", surfaceAlt: "#e5f0e7", text: "#183527", muted: "#668271", line: "#d4e5d8", radius: "24px", shadow: "0 12px 28px rgba(31,83,52,.09)" },
+  { id: "editorial", name: "Editorial", bg: "#f4f0ea", surface: "#fbf9f5", surfaceAlt: "#ece5db", text: "#28231f", muted: "#766b61", line: "#ded5ca", radius: "2px", shadow: "none" },
+  { id: "street", name: "Street food", bg: "#f1f0eb", surface: "#ffffff", surfaceAlt: "#e8e5dc", text: "#191a18", muted: "#62645f", line: "#d4d2ca", radius: "7px", shadow: "0 10px 20px rgba(20,22,18,.1)" },
+  { id: "nordic", name: "Nordic", bg: "#eef4f7", surface: "#fbfdfe", surfaceAlt: "#e5eef3", text: "#1d303b", muted: "#6d818c", line: "#d9e5eb", radius: "14px", shadow: "0 8px 22px rgba(38,73,91,.06)" },
+  { id: "midnight", name: "Midnight", bg: "#141821", surface: "#202531", surfaceAlt: "#292f3e", text: "#f4f5f8", muted: "#a9afbd", line: "#363d4c", radius: "14px", shadow: "0 12px 30px rgba(0,0,0,.24)" }
+];
+const DESIGN_ACCENTS = [
+  { id: "violet", name: "Violet", color: "#635bdb", ink: "#ffffff" },
+  { id: "amber", name: "Amber", color: "#d99028", ink: "#24190c" },
+  { id: "emerald", name: "Emerald", color: "#23845c", ink: "#ffffff" },
+  { id: "ocean", name: "Ocean", color: "#2878c7", ink: "#ffffff" },
+  { id: "coral", name: "Coral", color: "#e15f53", ink: "#ffffff" },
+  { id: "rose", name: "Rose", color: "#c74a75", ink: "#ffffff" },
+  { id: "teal", name: "Teal", color: "#168b89", ink: "#ffffff" }
+];
+const MENU_DESIGNS = DESIGN_FAMILIES.flatMap((family) => DESIGN_ACCENTS.map((accent) => ({
+  id: `${family.id}-${accent.id}`,
+  name: `${family.name} · ${accent.name}`,
+  familyId: family.id,
+  familyName: family.name,
+  bg: family.bg,
+  surface: family.surface,
+  surfaceAlt: family.surfaceAlt,
+  text: family.text,
+  muted: family.muted,
+  line: family.line,
+  radius: family.radius,
+  shadow: family.shadow,
+  accent: accent.color,
+  accentInk: accent.ink
+})));
+const LEGACY_DESIGNS = {
+  light: "minimal-violet",
+  dark: "midnight-violet",
+  orange: "bistro-amber",
+  forest: "botanical-emerald",
+  ocean: "nordic-ocean",
+  rose: "editorial-rose"
+};
 
 const state = {
   clients: [],
@@ -43,6 +86,7 @@ function initializeFirebase() {
   firebase.initializeApp(window.firebaseConfig);
   auth = firebase.auth();
   db = firebase.firestore();
+  storage = firebase.storage();
 
   auth.onAuthStateChanged(async (user) => {
     if (menuId) {
@@ -323,6 +367,15 @@ function renderMenus() {
 const menuModal = document.getElementById("menuModal");
 document.getElementById("addMenuButton").addEventListener("click", () => openMenuModal());
 document.getElementById("addProductButton").addEventListener("click", () => addMenuProductField());
+document.getElementById("menuDesignSearch").addEventListener("input", (event) => {
+  renderMenuDesignGallery(event.target.value, document.getElementById("menuDesignId").value);
+});
+document.getElementById("menuDesignGallery").addEventListener("click", (event) => {
+  const choice = event.target.closest("[data-design-id]");
+  if (!choice) return;
+  document.getElementById("menuDesignId").value = choice.dataset.designId;
+  renderMenuDesignGallery(document.getElementById("menuDesignSearch").value, choice.dataset.designId);
+});
 
 function openMenuModal(menu) {
   const form = document.getElementById("menuForm");
@@ -330,8 +383,13 @@ function openMenuModal(menu) {
   document.getElementById("menuRecordId").value = menu ? menu.id : "";
   document.getElementById("menuModalTitle").textContent = menu ? "Edit menu" : "Create a menu";
   document.getElementById("saveMenuButton").textContent = menu ? "Save changes" : "Save menu & create QR";
-  const selectedTheme = MENU_THEMES.includes(menu && menu.theme) ? menu.theme : "light";
-  document.querySelector(`input[name="menuTheme"][value="${selectedTheme}"]`).checked = true;
+  const legacyDesignId = menu && LEGACY_DESIGNS[menu.theme];
+  const selectedDesignId = menu && MENU_DESIGNS.some((design) => design.id === menu.designId)
+    ? menu.designId
+    : legacyDesignId || MENU_DESIGNS[0].id;
+  document.getElementById("menuDesignId").value = selectedDesignId;
+  document.getElementById("menuDesignSearch").value = "";
+  renderMenuDesignGallery("", selectedDesignId);
   const fields = document.getElementById("menuProductFields");
   fields.replaceChildren();
 
@@ -345,6 +403,24 @@ function openMenuModal(menu) {
   menuModal.showModal();
 }
 
+function renderMenuDesignGallery(query, selectedId) {
+  const normalizedQuery = query.trim().toLowerCase();
+  const designs = MENU_DESIGNS.filter((design) => `${design.name} ${design.familyName}`.toLowerCase().includes(normalizedQuery));
+  const gallery = document.getElementById("menuDesignGallery");
+  if (!designs.length) {
+    gallery.innerHTML = '<p class="design-empty">No designs match your search.</p>';
+    return;
+  }
+  gallery.innerHTML = `<p class="design-count">${designs.length} designs</p>${designs.map((design) => `
+    <button class="design-tile${design.id === selectedId ? " selected" : ""}" type="button" data-design-id="${design.id}" aria-pressed="${design.id === selectedId}" title="${design.name}">
+      <span class="design-tile-preview design-${design.familyId}" style="--preview-bg:${design.bg};--preview-surface:${design.surface};--preview-text:${design.text};--preview-accent:${design.accent}">
+        <strong>MENU</strong><i></i><i></i><b></b>
+      </span>
+      <span class="design-tile-name">${escapeHtml(design.name)}</span>
+    </button>
+  `).join("")}`;
+}
+
 function addMenuProductField(product) {
   const row = document.createElement("div");
   row.className = "menu-product-row";
@@ -352,6 +428,8 @@ function addMenuProductField(product) {
 
   const details = document.createElement("div");
   details.className = "menu-product-inputs";
+  row.dataset.imageUrl = product && product.imageUrl ? product.imageUrl : "";
+  row.dataset.imagePath = product && product.imagePath ? product.imagePath : "";
   const name = document.createElement("input");
   name.className = "product-name";
   name.type = "text";
@@ -377,14 +455,44 @@ function addMenuProductField(product) {
   price.required = true;
   price.value = product ? product.price : "";
 
+  const photo = document.createElement("div");
+  photo.className = "product-photo-control";
+  const photoLabel = document.createElement("span");
+  photoLabel.className = "product-photo-label";
+  photoLabel.textContent = "Photo";
+  const preview = document.createElement("img");
+  preview.className = "product-photo-preview";
+  preview.alt = product ? `Photo of ${product.name}` : "Product photo preview";
+  preview.hidden = !row.dataset.imageUrl;
+  if (row.dataset.imageUrl) preview.src = row.dataset.imageUrl;
+
+  const imageInput = document.createElement("input");
+  imageInput.className = "product-image";
+  imageInput.type = "file";
+  imageInput.accept = "image/jpeg,image/png,image/webp,image/gif";
+  imageInput.setAttribute("aria-label", "Upload a product photo");
+  imageInput.addEventListener("change", () => {
+    const file = imageInput.files && imageInput.files[0];
+    if (!file) return;
+    if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+    preview.dataset.objectUrl = URL.createObjectURL(file);
+    preview.src = preview.dataset.objectUrl;
+    preview.hidden = false;
+  });
+  photo.append(photoLabel, preview, imageInput);
+
   const remove = document.createElement("button");
   remove.className = "icon-button danger-button remove-product";
   remove.type = "button";
   remove.setAttribute("aria-label", "Remove product");
   remove.textContent = "×";
-  remove.addEventListener("click", () => row.remove());
+  remove.addEventListener("click", () => {
+    if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+    row.remove();
+  });
 
   details.append(name, description, price);
+  details.append(photo);
   row.append(details, remove);
   document.getElementById("menuProductFields").appendChild(row);
 }
@@ -398,16 +506,21 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
   }
   const id = document.getElementById("menuRecordId").value || createId();
   const existing = state.menus.find((menu) => menu.id === id);
+  const design = MENU_DESIGNS.find((item) => item.id === document.getElementById("menuDesignId").value) || MENU_DESIGNS[0];
   const menu = {
     id,
     name: document.getElementById("menuName").value.trim(),
     whatsapp: normalizeWhatsAppPhone(document.getElementById("menuWhatsApp").value),
-    theme: document.querySelector('input[name="menuTheme"]:checked').value,
+    designId: design.id,
+    theme: design.familyId,
     products: rows.map((row) => ({
       id: row.dataset.productId || createId(),
       name: row.querySelector(".product-name").value.trim(),
       description: row.querySelector(".product-description").value.trim(),
-      price: Number(row.querySelector(".product-price").value)
+      price: Number(row.querySelector(".product-price").value),
+      imageUrl: row.dataset.imageUrl || "",
+      imagePath: row.dataset.imagePath || "",
+      imageFile: row.querySelector(".product-image").files[0] || null
     })),
     qrId: existing ? existing.qrId : ""
   };
@@ -440,6 +553,27 @@ document.getElementById("menusList").addEventListener("click", (event) => {
 
 async function saveMenu(menu) {
   const existing = state.menus.find((item) => item.id === menu.id);
+  menu.products = await Promise.all(menu.products.map(async (product) => {
+    const { imageFile, ...savedProduct } = product;
+    if (!imageFile) return savedProduct;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(imageFile.type)) {
+      throw new Error("Choose a JPG, PNG, WebP, or GIF image");
+    }
+
+    if (demoMode) {
+      if (imageFile.size > 150 * 1024) throw new Error("Demo photos must be smaller than 150 KB");
+      return { ...savedProduct, imageUrl: await readFileAsDataUrl(imageFile), imagePath: "" };
+    }
+    if (imageFile.size >= 5 * 1024 * 1024) throw new Error("Each photo must be smaller than 5 MB");
+    if (!storage || !currentUser) throw new Error("Firebase Storage is unavailable; enable Storage for this project and try again");
+
+    const imagePath = `menus/${currentUser.uid}/${menu.id}/products/${product.id}/image`;
+    const imageRef = storage.ref(imagePath);
+    await imageRef.put(imageFile, { contentType: imageFile.type });
+    const imageUrl = await imageRef.getDownloadURL();
+    return { ...savedProduct, imageUrl, imagePath };
+  }));
+
   let qrId = menu.qrId;
   if (!qrId || !state.qrs.some((qr) => qr.id === qrId)) qrId = createId();
   menu.qrId = qrId;
@@ -468,6 +602,7 @@ async function saveMenu(menu) {
     const menuPayload = {
       name: menu.name,
       whatsapp: menu.whatsapp,
+      designId: menu.designId,
       theme: menu.theme,
       products: menu.products,
       qrId,
@@ -494,6 +629,15 @@ async function saveMenu(menu) {
     await loadCloudData();
   }
   renderAll();
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(String(reader.result)));
+    reader.addEventListener("error", () => reject(new Error("Could not read the selected photo")));
+    reader.readAsDataURL(file);
+  });
 }
 
 function createId() {
@@ -546,9 +690,22 @@ function renderPublicMenu(menu) {
   activePublicMenu = menu;
   publicCart.clear();
   const screen = document.getElementById("publicMenuScreen");
-  screen.classList.remove(...MENU_THEMES.map((theme) => `theme-${theme}`));
-  const theme = MENU_THEMES.includes(menu.theme) ? menu.theme : "light";
-  screen.classList.add(`theme-${theme}`);
+  const designId = MENU_DESIGNS.some((design) => design.id === menu.designId)
+    ? menu.designId
+    : LEGACY_DESIGNS[menu.theme] || MENU_DESIGNS[0].id;
+  const design = MENU_DESIGNS.find((item) => item.id === designId) || MENU_DESIGNS[0];
+  screen.classList.remove(...DESIGN_FAMILIES.map((family) => `design-${family.id}`));
+  screen.classList.add(`design-${design.familyId}`);
+  screen.style.setProperty("--menu-bg", design.bg);
+  screen.style.setProperty("--menu-surface", design.surface);
+  screen.style.setProperty("--menu-surface-alt", design.surfaceAlt);
+  screen.style.setProperty("--menu-text", design.text);
+  screen.style.setProperty("--menu-muted", design.muted);
+  screen.style.setProperty("--menu-line", design.line);
+  screen.style.setProperty("--menu-accent", design.accent);
+  screen.style.setProperty("--menu-accent-ink", design.accentInk);
+  screen.style.setProperty("--menu-radius", design.radius);
+  screen.style.setProperty("--menu-shadow", design.shadow);
   document.getElementById("publicMenuName").textContent = menu.name;
 
   const products = Array.isArray(menu.products) ? menu.products : [];
@@ -558,7 +715,8 @@ function renderPublicMenu(menu) {
   } else {
     productContainer.innerHTML = products.map((product, index) => `
       <article class="public-product-card">
-        <div><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(product.description || "")}</p></div>
+        ${product.imageUrl ? `<img class="public-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy">` : ""}
+        <div class="public-product-info"><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(product.description || "")}</p></div>
         <div class="public-product-footer"><strong>${formatCurrency(product.price)}</strong><button class="primary-button touch-button" type="button" data-public-add="${index}">＋ Add</button></div>
       </article>
     `).join("");
