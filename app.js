@@ -28,7 +28,15 @@ const DESIGN_FAMILIES = [
   { id: "editorial", name: "Editorial", bg: "#f4f0ea", surface: "#fbf9f5", surfaceAlt: "#ece5db", text: "#28231f", muted: "#766b61", line: "#ded5ca", radius: "2px", shadow: "none" },
   { id: "street", name: "Street food", bg: "#f1f0eb", surface: "#ffffff", surfaceAlt: "#e8e5dc", text: "#191a18", muted: "#62645f", line: "#d4d2ca", radius: "7px", shadow: "0 10px 20px rgba(20,22,18,.1)" },
   { id: "nordic", name: "Nordic", bg: "#eef4f7", surface: "#fbfdfe", surfaceAlt: "#e5eef3", text: "#1d303b", muted: "#6d818c", line: "#d9e5eb", radius: "14px", shadow: "0 8px 22px rgba(38,73,91,.06)" },
-  { id: "midnight", name: "Midnight", bg: "#141821", surface: "#202531", surfaceAlt: "#292f3e", text: "#f4f5f8", muted: "#a9afbd", line: "#363d4c", radius: "14px", shadow: "0 12px 30px rgba(0,0,0,.24)" }
+  { id: "midnight", name: "Midnight", bg: "#141821", surface: "#202531", surfaceAlt: "#292f3e", text: "#f4f5f8", muted: "#a9afbd", line: "#363d4c", radius: "14px", shadow: "0 12px 30px rgba(0,0,0,.24)" },
+  { id: "atelier", name: "Atelier", bg: "#f3efe8", surface: "#fffdf8", surfaceAlt: "#e9e1d5", text: "#2a2520", muted: "#766f64", line: "#ddd3c5", radius: "2px", shadow: "0 12px 30px rgba(69,49,26,.07)" },
+  { id: "aurora", name: "Aurora", bg: "#101225", surface: "#191d37", surfaceAlt: "#242b49", text: "#f5f4ff", muted: "#a9aed0", line: "#343b5d", radius: "22px", shadow: "0 18px 42px rgba(0,0,0,.25)" },
+  { id: "glass", name: "Glass studio", bg: "#e8f0f8", surface: "rgba(255,255,255,.76)", surfaceAlt: "rgba(255,255,255,.48)", text: "#1c3048", muted: "#65788e", line: "rgba(255,255,255,.78)", radius: "28px", shadow: "0 18px 42px rgba(42,72,103,.13)" },
+  { id: "mediterranean", name: "Mediterranean", bg: "#f8efe2", surface: "#fff9ee", surfaceAlt: "#f0dfc8", text: "#3e3024", muted: "#88715d", line: "#e5d3bb", radius: "24px", shadow: "0 12px 28px rgba(91,60,31,.1)" },
+  { id: "noir", name: "Neo noir", bg: "#0b0b0d", surface: "#151518", surfaceAlt: "#202024", text: "#f6f5f2", muted: "#a7a5a2", line: "#303034", radius: "4px", shadow: "0 18px 45px rgba(0,0,0,.32)" },
+  { id: "pop", name: "Pop art", bg: "#fef3d0", surface: "#fffaf0", surfaceAlt: "#ffe4a0", text: "#211f25", muted: "#655d55", line: "#2d2a27", radius: "14px", shadow: "5px 6px 0 rgba(33,31,37,.14)" },
+  { id: "monochrome", name: "Monochrome", bg: "#f4f4f2", surface: "#ffffff", surfaceAlt: "#ececea", text: "#151515", muted: "#666666", line: "#d8d8d5", radius: "0px", shadow: "none" },
+  { id: "organic", name: "Soft organic", bg: "#e9efe5", surface: "#f8fbf5", surfaceAlt: "#dfe9d7", text: "#23382b", muted: "#73816f", line: "#d2deca", radius: "30px", shadow: "0 14px 32px rgba(38,73,46,.1)" }
 ];
 const DESIGN_ACCENTS = [
   { id: "violet", name: "Violet", color: "#635bdb", ink: "#ffffff" },
@@ -114,6 +122,10 @@ const state = {
   qrs: [],
   menus: []
 };
+
+document.getElementById("menuDesignSearchLabel").textContent = `Search ${MENU_DESIGNS.length} styles`;
+document.getElementById("menuDesignHelp").textContent =
+  `Choose a business type for a matching starting design, then browse all ${MENU_DESIGNS.length} styles.`;
 
 function firebaseConfigured() {
   return window.firebaseConfig && window.firebaseConfig.apiKey && window.firebaseConfig.projectId;

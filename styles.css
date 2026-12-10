@@ -448,6 +448,15 @@ tbody tr:last-child td { border-bottom: 0; }
 .design-tile-preview b { width: 35%; height: 7px; border-radius: 3px; background: var(--preview-accent); }
 .design-tile-name { display: block; overflow: hidden; margin-top: 5px; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .design-tile:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.design-tile-preview.design-atelier { border-radius: 1px; border-bottom: 3px solid var(--preview-accent); }
+.design-tile-preview.design-atelier strong, .design-tile-preview.design-mediterranean strong { font-family: Georgia, serif; }
+.design-tile-preview.design-aurora { background: radial-gradient(circle at 75% 15%, var(--preview-accent), var(--preview-bg) 72%); }
+.design-tile-preview.design-glass { border: 1px solid rgba(255,255,255,.75); border-radius: 12px; background: linear-gradient(135deg, var(--preview-surface), var(--preview-bg)); }
+.design-tile-preview.design-mediterranean { border-radius: 12px 2px 12px 2px; }
+.design-tile-preview.design-noir { border: 1px solid var(--preview-accent); border-radius: 2px; background: linear-gradient(135deg, #090a0d, var(--preview-bg)); }
+.design-tile-preview.design-pop { border: 2px solid var(--preview-text); border-radius: 2px; box-shadow: 2px 2px 0 var(--preview-text); }
+.design-tile-preview.design-monochrome { border: 1px solid var(--preview-text); border-radius: 0; filter: grayscale(.85); }
+.design-tile-preview.design-organic { border-radius: 18px 5px 18px 5px; }
 
 .public-menu-screen {
   --menu-bg: #f6f7fb;
@@ -538,6 +547,29 @@ tbody tr:last-child td { border-bottom: 0; }
 .design-nordic .public-product-card { min-height: 175px; }
 .design-midnight .public-menu-header { box-shadow: 0 8px 24px rgba(0,0,0,.15); }
 .design-midnight .public-product-card { border-color: var(--menu-line); }
+.design-atelier .public-menu-hero { border-radius: 2px; }
+.design-atelier .public-menu-hero-copy h1 { font-family: Georgia, serif; font-weight: 400; letter-spacing: -.05em; }
+.design-atelier .public-product-card { border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
+.design-aurora .public-menu-hero { background: radial-gradient(ellipse at 82% 18%, color-mix(in srgb, var(--menu-accent) 24%, var(--menu-surface)), var(--menu-surface) 56%); }
+.design-aurora .public-product-card, .design-aurora .public-cart { border-color: color-mix(in srgb, var(--menu-accent) 28%, var(--menu-line)); backdrop-filter: blur(16px); }
+.design-glass .public-menu-hero, .design-glass .public-cart { border: 1px solid var(--menu-line); backdrop-filter: blur(18px); }
+.design-glass .public-menu-hero { background: linear-gradient(125deg, var(--menu-surface), var(--menu-surface-alt)); }
+.design-glass .public-product-card { border-color: var(--menu-line); backdrop-filter: blur(12px); }
+.design-mediterranean .public-menu-hero { border-radius: 52px 8px; }
+.design-mediterranean .public-menu-hero-copy h1 { font-family: Georgia, serif; font-weight: 500; }
+.design-mediterranean .public-product-visual { border-radius: 45% 45% 12px 12px; }
+.design-noir .public-menu-hero { border-radius: 3px; }
+.design-noir .public-menu-hero-copy h1 { font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.design-noir .public-product-card { border-width: 0 0 1px; border-radius: 2px; box-shadow: none; }
+.design-pop .public-menu-hero { border: 2px solid var(--menu-text); border-radius: 8px; box-shadow: 8px 8px 0 var(--menu-accent); }
+.design-pop .public-menu-hero-copy h1 { font-weight: 800; text-transform: uppercase; }
+.design-pop .public-product-card { border: 2px solid var(--menu-text); border-radius: 6px; box-shadow: 4px 4px 0 var(--menu-accent); }
+.design-monochrome .public-menu-hero { border-radius: 0; }
+.design-monochrome .public-menu-hero-copy h1 { font-weight: 800; letter-spacing: -.07em; text-transform: uppercase; }
+.design-monochrome .public-product-image { filter: grayscale(1); }
+.design-organic .public-menu-hero { border-radius: 64px 14px; }
+.design-organic .public-product-card { border-radius: 30px 8px 30px 8px; }
+.design-organic .public-product-visual { border-radius: 24px 6px 24px 6px; }
 .store-snack .public-menu-hero { border-radius: 34px 8px 34px 8px; }
 .store-snack .public-menu-hero-copy h1 { font-weight: 800; letter-spacing: -.07em; }
 .store-snack .public-product-card { border-width: 0 0 3px; }
