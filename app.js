@@ -55,37 +55,31 @@ const MENU_DESIGNS = [
 const BUSINESS_TYPES = {
   snack: {
     label: "Snack / Fast food",
-    artSymbol: "✦",
     eyebrow: "FAST FOOD",
     intro: "Build your order from our freshly prepared favourites."
   },
   restaurant: {
     label: "Restaurant",
-    artSymbol: "✣",
     eyebrow: "RESTAURANT",
     intro: "Explore our menu, prepared with care and quality ingredients."
   },
   bar: {
     label: "Bar / Café",
-    artSymbol: "✧",
     eyebrow: "BAR & CAFÉ",
     intro: "Discover drinks and favourites for every moment."
   },
   office: {
     label: "Office / Services",
-    artSymbol: "▦",
     eyebrow: "SERVICES",
     intro: "Explore our services and contact us to place a request."
   },
   pharmacy: {
     label: "Pharmacy",
-    artSymbol: "＋",
     eyebrow: "PHARMACY",
     intro: "Browse our available products and contact our pharmacy with questions."
   },
   eyewear: {
     label: "Eyewear / Sunglasses",
-    artSymbol: "◉",
     eyebrow: "EYEWEAR",
     intro: "Discover our eyewear collection and find your next favourite pair."
   }
@@ -93,8 +87,6 @@ const BUSINESS_TYPES = {
 const PUBLIC_MENU_COPY = {
   fr: {
     language: "Langue",
-    viewMenu: "Voir le menu",
-    heroCaption: "SÉLECTION DU CHEF",
     cartTitle: "Votre commande",
     cartSubtitle: "Vérifiez vos articles",
     item: "article",
@@ -125,8 +117,6 @@ const PUBLIC_MENU_COPY = {
   },
   en: {
     language: "Language",
-    viewMenu: "View the menu",
-    heroCaption: "CHEF'S SELECTION",
     cartTitle: "Your order",
     cartSubtitle: "Review your items",
     item: "item",
@@ -157,8 +147,6 @@ const PUBLIC_MENU_COPY = {
   },
   ar: {
     language: "اللغة",
-    viewMenu: "عرض القائمة",
-    heroCaption: "اختيار الشيف",
     cartTitle: "طلبك",
     cartSubtitle: "راجع المنتجات",
     item: "عنصر",
@@ -891,7 +879,6 @@ document.getElementById("publicMenuLanguage").addEventListener("change", (event)
   const copy = getPublicMenuCopy();
   document.getElementById("publicMenuLanguageLabel").textContent = copy.language;
   document.getElementById("publicMenuLanguage").setAttribute("aria-label", copy.language);
-  document.getElementById("publicMenuHeroCaption").textContent = copy.heroCaption;
   document.getElementById("publicMenuName").textContent = copy.unavailable;
   document.getElementById("publicMenuProducts").innerHTML =
     `<div class="empty-state">${escapeHtml(copy.unavailable)}</div>`;
@@ -934,7 +921,6 @@ function renderPublicMenu(menu, preserveCart) {
   document.getElementById("publicMenuLanguageLabel").textContent = copy.language;
   document.getElementById("publicMenuLanguage").setAttribute("aria-label", copy.language);
   const businessTypeId = BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
-  const businessType = BUSINESS_TYPES[businessTypeId];
   const businessCopy = copy.businessTypes[businessTypeId] || copy.businessTypes.restaurant;
   const design = MENU_DESIGNS.find((item) => item.id === menu.designId) || MENU_DESIGNS[0];
   [...screen.classList].filter((className) =>
@@ -951,12 +937,9 @@ function renderPublicMenu(menu, preserveCart) {
   screen.style.setProperty("--menu-accent-ink", design.accentInk);
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
-  document.getElementById("publicMenuHeroMark").textContent = businessType.artSymbol;
   document.getElementById("publicMenuEyebrow").textContent = businessCopy.eyebrow;
   document.getElementById("publicMenuName").textContent = menu.name;
   document.getElementById("publicMenuIntro").textContent = businessCopy.intro;
-  document.getElementById("publicMenuViewLabel").textContent = copy.viewMenu;
-  document.getElementById("publicMenuHeroCaption").textContent = copy.heroCaption;
   const logoContainer = document.getElementById("publicMenuLogo");
   logoContainer.replaceChildren();
   if (menu.logoUrl) {
@@ -970,20 +953,6 @@ function renderPublicMenu(menu, preserveCart) {
   }
 
   const products = Array.isArray(menu.products) ? menu.products : [];
-  const heroArt = document.querySelector(".public-menu-hero-art");
-  const heroImage = document.getElementById("publicMenuHeroImage");
-  const featuredProduct = products.find((product) => product.imageUrl);
-  if (featuredProduct) {
-    heroImage.src = featuredProduct.imageUrl;
-    heroImage.hidden = false;
-    heroArt.classList.add("has-image");
-    document.getElementById("publicMenuHeroMark").hidden = true;
-  } else {
-    heroImage.removeAttribute("src");
-    heroImage.hidden = true;
-    heroArt.classList.remove("has-image");
-    document.getElementById("publicMenuHeroMark").hidden = false;
-  }
   const productContainer = document.getElementById("publicMenuProducts");
   if (!products.length) {
     productContainer.innerHTML = `<div class="empty-state">${escapeHtml(copy.emptyMenu)}</div>`;
