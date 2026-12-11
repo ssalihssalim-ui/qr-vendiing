@@ -53,40 +53,17 @@ const MENU_DESIGNS = [
   }
 ];
 const BUSINESS_TYPES = {
-  snack: {
-    label: "Snack / Fast food",
-    eyebrow: "FAST FOOD",
-    intro: "Build your order from our freshly prepared favourites."
-  },
-  restaurant: {
-    label: "Restaurant",
-    eyebrow: "RESTAURANT",
-    intro: "Explore our menu, prepared with care and quality ingredients."
-  },
-  bar: {
-    label: "Bar / Café",
-    eyebrow: "BAR & CAFÉ",
-    intro: "Discover drinks and favourites for every moment."
-  },
-  office: {
-    label: "Office / Services",
-    eyebrow: "SERVICES",
-    intro: "Explore our services and contact us to place a request."
-  },
-  pharmacy: {
-    label: "Pharmacy",
-    eyebrow: "PHARMACY",
-    intro: "Browse our available products and contact our pharmacy with questions."
-  },
-  eyewear: {
-    label: "Eyewear / Sunglasses",
-    eyebrow: "EYEWEAR",
-    intro: "Discover our eyewear collection and find your next favourite pair."
-  }
+  snack: { label: "Snack / Fast food" },
+  restaurant: { label: "Restaurant" },
+  bar: { label: "Bar / Café" },
+  office: { label: "Office / Services" },
+  pharmacy: { label: "Pharmacy" },
+  eyewear: { label: "Eyewear / Sunglasses" }
 };
 const PUBLIC_MENU_COPY = {
   fr: {
     language: "Langue",
+    viewCart: "Voir le panier",
     cartTitle: "Votre commande",
     cartSubtitle: "Vérifiez vos articles",
     item: "article",
@@ -106,17 +83,10 @@ const PUBLIC_MENU_COPY = {
     totalLabel: "Total",
     logoAlt: (name) => `Logo de ${name}`,
     defaultCategory: "Menu",
-    businessTypes: {
-      snack: { eyebrow: "SNACK", intro: "Découvrez nos spécialités fraîchement préparées." },
-      restaurant: { eyebrow: "RESTAURANT", intro: "Découvrez notre carte et nos plats préparés avec soin." },
-      bar: { eyebrow: "BAR & CAFÉ", intro: "Découvrez nos boissons et nos favoris pour chaque moment." },
-      office: { eyebrow: "BUREAU & SERVICES", intro: "Découvrez nos services et contactez-nous pour votre demande." },
-      pharmacy: { eyebrow: "PHARMACIE", intro: "Consultez nos produits et contactez notre pharmacie pour toute question." },
-      eyewear: { eyebrow: "LUNETTERIE", intro: "Découvrez notre collection de lunettes." }
-    }
   },
   en: {
     language: "Language",
+    viewCart: "View order",
     cartTitle: "Your order",
     cartSubtitle: "Review your items",
     item: "item",
@@ -136,17 +106,10 @@ const PUBLIC_MENU_COPY = {
     totalLabel: "Total",
     logoAlt: (name) => `${name} logo`,
     defaultCategory: "Menu",
-    businessTypes: {
-      snack: { eyebrow: "FAST FOOD", intro: "Discover our freshly prepared favourites." },
-      restaurant: { eyebrow: "RESTAURANT", intro: "Explore our menu and carefully prepared dishes." },
-      bar: { eyebrow: "BAR & CAFÉ", intro: "Discover drinks and favourites for every moment." },
-      office: { eyebrow: "OFFICE & SERVICES", intro: "Explore our services and contact us with your request." },
-      pharmacy: { eyebrow: "PHARMACY", intro: "Browse our products and contact us with any questions." },
-      eyewear: { eyebrow: "EYEWEAR", intro: "Discover our collection of eyewear." }
-    }
   },
   ar: {
     language: "اللغة",
+    viewCart: "عرض الطلب",
     cartTitle: "طلبك",
     cartSubtitle: "راجع المنتجات",
     item: "عنصر",
@@ -166,14 +129,6 @@ const PUBLIC_MENU_COPY = {
     totalLabel: "المجموع",
     logoAlt: (name) => `شعار ${name}`,
     defaultCategory: "القائمة",
-    businessTypes: {
-      snack: { eyebrow: "وجبات سريعة", intro: "اكتشف أشهى وجباتنا المحضّرة طازجة." },
-      restaurant: { eyebrow: "مطعم", intro: "تصفّح قائمتنا وأطباقنا المحضّرة بعناية." },
-      bar: { eyebrow: "مقهى وبار", intro: "اكتشف مشروباتنا وأطباقنا المفضلة لكل الأوقات." },
-      office: { eyebrow: "مكتب وخدمات", intro: "تعرّف على خدماتنا وتواصل معنا لطلبك." },
-      pharmacy: { eyebrow: "صيدلية", intro: "تصفّح منتجاتنا وتواصل معنا لأي استفسار." },
-      eyewear: { eyebrow: "نظارات", intro: "اكتشف مجموعة النظارات لدينا." }
-    }
   }
 };
 let publicMenuLanguage = "fr";
@@ -920,8 +875,6 @@ function renderPublicMenu(menu, preserveCart) {
   document.getElementById("publicMenuLanguage").value = publicMenuLanguage;
   document.getElementById("publicMenuLanguageLabel").textContent = copy.language;
   document.getElementById("publicMenuLanguage").setAttribute("aria-label", copy.language);
-  const businessTypeId = BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
-  const businessCopy = copy.businessTypes[businessTypeId] || copy.businessTypes.restaurant;
   const design = MENU_DESIGNS.find((item) => item.id === menu.designId) || MENU_DESIGNS[0];
   [...screen.classList].filter((className) =>
     className.startsWith("design-") || className.startsWith("store-")
@@ -937,9 +890,7 @@ function renderPublicMenu(menu, preserveCart) {
   screen.style.setProperty("--menu-accent-ink", design.accentInk);
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
-  document.getElementById("publicMenuEyebrow").textContent = businessCopy.eyebrow;
   document.getElementById("publicMenuName").textContent = menu.name;
-  document.getElementById("publicMenuIntro").textContent = businessCopy.intro;
   const logoContainer = document.getElementById("publicMenuLogo");
   logoContainer.replaceChildren();
   if (menu.logoUrl) {
@@ -964,27 +915,27 @@ function renderPublicMenu(menu, preserveCart) {
       categories.get(category).push({ product, index });
     });
     productContainer.innerHTML = [...categories.entries()].map(([category, items], categoryIndex) => `
-      <section class="public-menu-category">
-        <header class="public-menu-category-heading">
+      <section class="menu-category">
+        <header class="menu-category-heading">
           <span>${String(categoryIndex + 1).padStart(2, "0")}</span>
           <h2>${escapeHtml(category)}</h2>
         </header>
-        <div class="public-menu-category-items">
+        <div class="menu-category-grid">
           ${items.map(({ product, index }) => {
             const productName = String(product.name || "Product");
             const visual = product.imageUrl
-              ? `<img class="public-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(productName)}" loading="lazy">`
-              : `<span class="public-product-placeholder">${escapeHtml(productName.charAt(0).toUpperCase())}</span>`;
+              ? `<img class="menu-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(productName)}" loading="lazy">`
+              : `<span class="menu-product-placeholder">${escapeHtml(productName.charAt(0).toUpperCase())}</span>`;
             return `
-              <article class="public-product-row">
-                <div class="public-product-visual">${visual}</div>
-                <div class="public-product-info">
+              <article class="menu-product-card">
+                <div class="menu-product-media">${visual}</div>
+                <div class="menu-product-info">
                   <h3>${escapeHtml(productName)}</h3>
                   <p>${escapeHtml(product.description || "")}</p>
-                </div>
-                <div class="public-product-order">
-                  <strong>${formatCurrency(product.price)}</strong>
-                  <button class="touch-button" type="button" data-public-add="${index}" aria-label="${escapeHtml(copy.addToOrder(productName))}">＋</button>
+                  <div class="menu-product-actions">
+                    <strong>${formatCurrency(product.price)}</strong>
+                    <button class="menu-add-button" type="button" data-public-add="${index}" aria-label="${escapeHtml(copy.addToOrder(productName))}"><span aria-hidden="true">＋</span></button>
+                  </div>
                 </div>
               </article>
             `;
@@ -1002,6 +953,12 @@ function renderPublicCart(products) {
   const entries = [...publicCart.entries()].filter(([index, quantity]) => products[index] && quantity > 0);
   const count = entries.reduce((sum, [, quantity]) => sum + quantity, 0);
   const total = entries.reduce((sum, [index, quantity]) => sum + Number(products[index].price || 0) * quantity, 0);
+  const mobileCartJump = document.getElementById("mobileCartJump");
+  mobileCartJump.hidden = count === 0;
+  document.getElementById("mobileCartJumpLabel").textContent = copy.viewCart;
+  document.getElementById("mobileCartJumpCount").textContent = `${count} ${count === 1 ? copy.item : copy.items}`;
+  document.getElementById("mobileCartJumpTotal").textContent = formatCurrency(total);
+  mobileCartJump.setAttribute("aria-label", `${copy.viewCart}: ${count} ${count === 1 ? copy.item : copy.items}, ${formatCurrency(total)}`);
   document.getElementById("publicCartTitle").textContent = copy.cartTitle;
   document.getElementById("publicCartSubtitle").textContent = copy.cartSubtitle;
   document.getElementById("publicCartCount").textContent = `${count} ${count === 1 ? copy.item : copy.items}`;
@@ -1060,6 +1017,13 @@ document.getElementById("publicCartItems").addEventListener("click", (event) => 
   if (quantity > 0) publicCart.set(index, quantity);
   else publicCart.delete(index);
   renderPublicCart(activePublicMenu.products || []);
+});
+
+document.getElementById("mobileCartJump").addEventListener("click", () => {
+  document.querySelector("#publicMenuScreen .public-cart").scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    block: "start"
+  });
 });
 
 document.getElementById("sendWhatsAppOrder").addEventListener("click", (event) => {

@@ -228,30 +228,35 @@
         <option value="ar">العربية</option>
       </select>
     </div>
-    <section class="public-menu-hero">
-      <div class="public-menu-hero-copy">
-        <div id="publicMenuLogo" class="public-menu-logo" hidden></div>
-        <p id="publicMenuEyebrow" class="eyebrow">RESTAURANT</p>
-        <h1 id="publicMenuName">Menu</h1>
-        <p id="publicMenuIntro">Explore our menu and place an order.</p>
-      </div>
-    </section>
-    <section class="public-menu-content">
-      <div id="publicMenuProducts" class="public-menu-products"></div>
+    <header class="digital-menu-header">
+      <div id="publicMenuLogo" class="public-menu-logo" hidden></div>
+      <h1 id="publicMenuName">Menu</h1>
+    </header>
+    <section class="digital-menu-layout">
+      <div id="publicMenuProducts" class="digital-menu-categories"></div>
       <aside class="public-cart">
         <div class="public-cart-heading">
           <div class="public-cart-title">
             <span class="cart-icon" aria-hidden="true"></span>
             <div><h2 id="publicCartTitle">Votre commande</h2><small id="publicCartSubtitle">Vérifiez vos articles</small></div>
           </div>
-          <span id="publicCartCount" class="cart-count">0 article</span>
+          <span id="publicCartCount" class="cart-count" aria-live="polite">0 article</span>
         </div>
         <div id="publicCartItems"><p class="cart-empty">Ajoutez des produits pour composer votre commande.</p></div>
         <div class="public-cart-total"><span id="publicCartTotalLabel">Total à payer</span><strong id="publicCartTotal">0 DH</strong></div>
-          <a id="sendWhatsAppOrder" class="primary-button order-button" href="#" target="_blank" rel="noopener" aria-disabled="true">Ajouter des produits</a>
-          <p id="publicCartNote" class="cart-note">WhatsApp s’ouvrira avec votre commande. Vous devrez confirmer l’envoi dans WhatsApp ; aucun paiement n’est effectué ici.</p>
+        <a id="sendWhatsAppOrder" class="primary-button order-button" href="#" target="_blank" rel="noopener" aria-disabled="true">Ajouter des produits</a>
+        <p id="publicCartNote" class="cart-note">WhatsApp s’ouvrira avec votre commande. Vous devrez confirmer l’envoi dans WhatsApp ; aucun paiement n’est effectué ici.</p>
       </aside>
     </section>
+    <button id="mobileCartJump" class="mobile-cart-dock" type="button" aria-label="Voir le panier" hidden>
+      <span class="mobile-cart-dock-icon cart-icon" aria-hidden="true"></span>
+      <span class="mobile-cart-dock-copy">
+        <strong id="mobileCartJumpLabel">Voir le panier</strong>
+        <small id="mobileCartJumpCount">0 articles</small>
+      </span>
+      <strong id="mobileCartJumpTotal">0 DH</strong>
+      <span class="mobile-cart-dock-arrow" aria-hidden="true">›</span>
+    </button>
   </main>
 
   <dialog id="clientModal" class="modal">
