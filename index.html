@@ -6,7 +6,7 @@
   <title>Nexa Agency</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -219,19 +219,27 @@
     </section>
   </div>
 
-  <main id="publicMenuScreen" class="public-menu-screen hidden">
+  <main id="publicMenuScreen" class="public-menu-screen hidden" lang="fr" dir="ltr">
+    <div class="public-menu-topbar">
+      <label id="publicMenuLanguageLabel" for="publicMenuLanguage">Langue</label>
+      <select id="publicMenuLanguage" aria-label="Langue">
+        <option value="fr" selected>Français</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </div>
     <section class="public-menu-hero">
       <div class="public-menu-hero-copy">
         <div id="publicMenuLogo" class="public-menu-logo" hidden></div>
         <p id="publicMenuEyebrow" class="eyebrow">RESTAURANT</p>
         <h1 id="publicMenuName">Menu</h1>
         <p id="publicMenuIntro">Explore our menu and place an order.</p>
-        <a class="public-menu-explore" href="#publicMenuProducts">View the menu <span>↓</span></a>
+        <a class="public-menu-explore" href="#publicMenuProducts"><span id="publicMenuViewLabel">Voir le menu</span><span aria-hidden="true">↓</span></a>
       </div>
       <div class="public-menu-hero-art" aria-hidden="true">
         <img id="publicMenuHeroImage" class="public-menu-hero-image" alt="" hidden>
         <span id="publicMenuHeroMark" class="public-menu-hero-mark">✦</span>
-        <span class="public-menu-hero-caption">CHEF'S SELECTION</span>
+        <span id="publicMenuHeroCaption" class="public-menu-hero-caption">SÉLECTION DU CHEF</span>
         <span class="public-menu-hero-orbit"></span>
       </div>
     </section>
@@ -241,14 +249,14 @@
         <div class="public-cart-heading">
           <div class="public-cart-title">
             <span class="cart-icon" aria-hidden="true"></span>
-            <div><h2>Your order</h2><small>Review your items</small></div>
+            <div><h2 id="publicCartTitle">Votre commande</h2><small id="publicCartSubtitle">Vérifiez vos articles</small></div>
           </div>
-          <span id="publicCartCount" class="cart-count">0 items</span>
+          <span id="publicCartCount" class="cart-count">0 article</span>
         </div>
-        <div id="publicCartItems"><p class="cart-empty">Tap products to build your selection.</p></div>
-        <div class="public-cart-total"><span>Total to pay</span><strong id="publicCartTotal">0 DH</strong></div>
-          <a id="sendWhatsAppOrder" class="primary-button order-button" href="#" target="_blank" rel="noopener" aria-disabled="true">Order via WhatsApp</a>
-          <p class="cart-note">WhatsApp opens with your order. You confirm sending in WhatsApp; payment is not processed here.</p>
+        <div id="publicCartItems"><p class="cart-empty">Ajoutez des produits pour composer votre commande.</p></div>
+        <div class="public-cart-total"><span id="publicCartTotalLabel">Total à payer</span><strong id="publicCartTotal">0 DH</strong></div>
+          <a id="sendWhatsAppOrder" class="primary-button order-button" href="#" target="_blank" rel="noopener" aria-disabled="true">Ajouter des produits</a>
+          <p id="publicCartNote" class="cart-note">WhatsApp s’ouvrira avec votre commande. Vous devrez confirmer l’envoi dans WhatsApp ; aucun paiement n’est effectué ici.</p>
       </aside>
     </section>
   </main>

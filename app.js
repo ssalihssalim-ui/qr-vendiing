@@ -90,6 +90,109 @@ const BUSINESS_TYPES = {
     intro: "Discover our eyewear collection and find your next favourite pair."
   }
 };
+const PUBLIC_MENU_COPY = {
+  fr: {
+    language: "Langue",
+    viewMenu: "Voir le menu",
+    heroCaption: "SÉLECTION DU CHEF",
+    cartTitle: "Votre commande",
+    cartSubtitle: "Vérifiez vos articles",
+    item: "article",
+    items: "articles",
+    total: "Total à payer",
+    emptyCart: "Ajoutez des produits pour composer votre commande.",
+    orderViaWhatsApp: "Commander sur WhatsApp",
+    addProducts: "Ajouter des produits",
+    whatsappNotConfigured: "WhatsApp non configuré",
+    whatsappNote: "WhatsApp s’ouvrira avec votre commande. Confirmez l’envoi dans WhatsApp ; aucun paiement n’est effectué ici.",
+    emptyMenu: "Aucun produit dans ce menu pour le moment.",
+    unavailable: "Ce menu n’est pas disponible.",
+    addToOrder: (name) => `Ajouter ${name} à la commande`,
+    removeOne: "Retirer un article",
+    addOne: "Ajouter un article",
+    orderIntro: (name) => `Bonjour, je souhaite commander depuis le menu ${name} :`,
+    totalLabel: "Total",
+    logoAlt: (name) => `Logo de ${name}`,
+    defaultCategory: "Menu",
+    businessTypes: {
+      snack: { eyebrow: "SNACK", intro: "Découvrez nos spécialités fraîchement préparées." },
+      restaurant: { eyebrow: "RESTAURANT", intro: "Découvrez notre carte et nos plats préparés avec soin." },
+      bar: { eyebrow: "BAR & CAFÉ", intro: "Découvrez nos boissons et nos favoris pour chaque moment." },
+      office: { eyebrow: "BUREAU & SERVICES", intro: "Découvrez nos services et contactez-nous pour votre demande." },
+      pharmacy: { eyebrow: "PHARMACIE", intro: "Consultez nos produits et contactez notre pharmacie pour toute question." },
+      eyewear: { eyebrow: "LUNETTERIE", intro: "Découvrez notre collection de lunettes." }
+    }
+  },
+  en: {
+    language: "Language",
+    viewMenu: "View the menu",
+    heroCaption: "CHEF'S SELECTION",
+    cartTitle: "Your order",
+    cartSubtitle: "Review your items",
+    item: "item",
+    items: "items",
+    total: "Total to pay",
+    emptyCart: "Add products to build your order.",
+    orderViaWhatsApp: "Order via WhatsApp",
+    addProducts: "Add products",
+    whatsappNotConfigured: "WhatsApp not configured",
+    whatsappNote: "WhatsApp will open with your order. Confirm sending in WhatsApp; no payment is processed here.",
+    emptyMenu: "There are no products in this menu yet.",
+    unavailable: "This menu is unavailable.",
+    addToOrder: (name) => `Add ${name} to your order`,
+    removeOne: "Remove one item",
+    addOne: "Add one item",
+    orderIntro: (name) => `Hello, I would like to order from the menu ${name}:`,
+    totalLabel: "Total",
+    logoAlt: (name) => `${name} logo`,
+    defaultCategory: "Menu",
+    businessTypes: {
+      snack: { eyebrow: "FAST FOOD", intro: "Discover our freshly prepared favourites." },
+      restaurant: { eyebrow: "RESTAURANT", intro: "Explore our menu and carefully prepared dishes." },
+      bar: { eyebrow: "BAR & CAFÉ", intro: "Discover drinks and favourites for every moment." },
+      office: { eyebrow: "OFFICE & SERVICES", intro: "Explore our services and contact us with your request." },
+      pharmacy: { eyebrow: "PHARMACY", intro: "Browse our products and contact us with any questions." },
+      eyewear: { eyebrow: "EYEWEAR", intro: "Discover our collection of eyewear." }
+    }
+  },
+  ar: {
+    language: "اللغة",
+    viewMenu: "عرض القائمة",
+    heroCaption: "اختيار الشيف",
+    cartTitle: "طلبك",
+    cartSubtitle: "راجع المنتجات",
+    item: "عنصر",
+    items: "عناصر",
+    total: "المجموع المطلوب",
+    emptyCart: "أضف المنتجات لبدء طلبك.",
+    orderViaWhatsApp: "اطلب عبر واتساب",
+    addProducts: "أضف منتجات",
+    whatsappNotConfigured: "واتساب غير مُعد",
+    whatsappNote: "سيُفتح واتساب مع طلبك. أكّد الإرسال في واتساب؛ لا تتم معالجة الدفع هنا.",
+    emptyMenu: "لا توجد منتجات في هذه القائمة حالياً.",
+    unavailable: "القائمة غير متاحة.",
+    addToOrder: (name) => `أضف ${name} إلى الطلب`,
+    removeOne: "إزالة عنصر واحد",
+    addOne: "إضافة عنصر واحد",
+    orderIntro: (name) => `مرحباً، أود الطلب من قائمة ${name}:`,
+    totalLabel: "المجموع",
+    logoAlt: (name) => `شعار ${name}`,
+    defaultCategory: "القائمة",
+    businessTypes: {
+      snack: { eyebrow: "وجبات سريعة", intro: "اكتشف أشهى وجباتنا المحضّرة طازجة." },
+      restaurant: { eyebrow: "مطعم", intro: "تصفّح قائمتنا وأطباقنا المحضّرة بعناية." },
+      bar: { eyebrow: "مقهى وبار", intro: "اكتشف مشروباتنا وأطباقنا المفضلة لكل الأوقات." },
+      office: { eyebrow: "مكتب وخدمات", intro: "تعرّف على خدماتنا وتواصل معنا لطلبك." },
+      pharmacy: { eyebrow: "صيدلية", intro: "تصفّح منتجاتنا وتواصل معنا لأي استفسار." },
+      eyewear: { eyebrow: "نظارات", intro: "اكتشف مجموعة النظارات لدينا." }
+    }
+  }
+};
+let publicMenuLanguage = "fr";
+
+function getPublicMenuCopy() {
+  return PUBLIC_MENU_COPY[publicMenuLanguage] || PUBLIC_MENU_COPY.fr;
+}
 
 const state = {
   clients: [],
@@ -774,6 +877,27 @@ function normalizeWhatsAppPhone(value) {
 const publicCart = new Map();
 let activePublicMenu = null;
 
+document.getElementById("publicMenuLanguage").addEventListener("change", (event) => {
+  const language = event.target.value;
+  if (!Object.prototype.hasOwnProperty.call(PUBLIC_MENU_COPY, language)) return;
+  publicMenuLanguage = language;
+  const screen = document.getElementById("publicMenuScreen");
+  screen.lang = publicMenuLanguage;
+  screen.dir = publicMenuLanguage === "ar" ? "rtl" : "ltr";
+  if (activePublicMenu) {
+    renderPublicMenu(activePublicMenu, true);
+    return;
+  }
+  const copy = getPublicMenuCopy();
+  document.getElementById("publicMenuLanguageLabel").textContent = copy.language;
+  document.getElementById("publicMenuLanguage").setAttribute("aria-label", copy.language);
+  document.getElementById("publicMenuHeroCaption").textContent = copy.heroCaption;
+  document.getElementById("publicMenuName").textContent = copy.unavailable;
+  document.getElementById("publicMenuProducts").innerHTML =
+    `<div class="empty-state">${escapeHtml(copy.unavailable)}</div>`;
+  renderPublicCart([]);
+});
+
 async function handlePublicMenu(menuId) {
   let menu = null;
   if (demoMode) {
@@ -788,8 +912,10 @@ async function handlePublicMenu(menuId) {
   document.getElementById("publicMenuScreen").classList.remove("hidden");
   if (!menu) {
     activePublicMenu = null;
-    document.getElementById("publicMenuName").textContent = "Menu not found";
-    document.getElementById("publicMenuProducts").innerHTML = '<div class="empty-state">This menu is unavailable.</div>';
+    const copy = getPublicMenuCopy();
+    document.getElementById("publicMenuName").textContent = copy.unavailable;
+    document.getElementById("publicMenuProducts").innerHTML =
+      `<div class="empty-state">${escapeHtml(copy.unavailable)}</div>`;
     publicCart.clear();
     renderPublicCart([]);
     return;
@@ -797,12 +923,19 @@ async function handlePublicMenu(menuId) {
   renderPublicMenu(menu);
 }
 
-function renderPublicMenu(menu) {
+function renderPublicMenu(menu, preserveCart) {
   activePublicMenu = menu;
-  publicCart.clear();
+  if (!preserveCart) publicCart.clear();
   const screen = document.getElementById("publicMenuScreen");
+  const copy = getPublicMenuCopy();
+  screen.lang = publicMenuLanguage;
+  screen.dir = publicMenuLanguage === "ar" ? "rtl" : "ltr";
+  document.getElementById("publicMenuLanguage").value = publicMenuLanguage;
+  document.getElementById("publicMenuLanguageLabel").textContent = copy.language;
+  document.getElementById("publicMenuLanguage").setAttribute("aria-label", copy.language);
   const businessTypeId = BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
   const businessType = BUSINESS_TYPES[businessTypeId];
+  const businessCopy = copy.businessTypes[businessTypeId] || copy.businessTypes.restaurant;
   const design = MENU_DESIGNS.find((item) => item.id === menu.designId) || MENU_DESIGNS[0];
   [...screen.classList].filter((className) =>
     className.startsWith("design-") || className.startsWith("store-")
@@ -819,15 +952,17 @@ function renderPublicMenu(menu) {
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
   document.getElementById("publicMenuHeroMark").textContent = businessType.artSymbol;
-  document.getElementById("publicMenuEyebrow").textContent = businessType.eyebrow;
+  document.getElementById("publicMenuEyebrow").textContent = businessCopy.eyebrow;
   document.getElementById("publicMenuName").textContent = menu.name;
-  document.getElementById("publicMenuIntro").textContent = businessType.intro;
+  document.getElementById("publicMenuIntro").textContent = businessCopy.intro;
+  document.getElementById("publicMenuViewLabel").textContent = copy.viewMenu;
+  document.getElementById("publicMenuHeroCaption").textContent = copy.heroCaption;
   const logoContainer = document.getElementById("publicMenuLogo");
   logoContainer.replaceChildren();
   if (menu.logoUrl) {
     const logo = document.createElement("img");
     logo.src = menu.logoUrl;
-    logo.alt = `${menu.name} logo`;
+    logo.alt = copy.logoAlt(menu.name);
     logoContainer.appendChild(logo);
     logoContainer.hidden = false;
   } else {
@@ -851,11 +986,11 @@ function renderPublicMenu(menu) {
   }
   const productContainer = document.getElementById("publicMenuProducts");
   if (!products.length) {
-    productContainer.innerHTML = '<div class="empty-state">No products in this menu yet.</div>';
+    productContainer.innerHTML = `<div class="empty-state">${escapeHtml(copy.emptyMenu)}</div>`;
   } else {
     const categories = new Map();
     products.forEach((product, index) => {
-      const category = String(product.category || "").trim() || "Menu";
+      const category = String(product.category || "").trim() || copy.defaultCategory;
       if (!categories.has(category)) categories.set(category, []);
       categories.get(category).push({ product, index });
     });
@@ -880,7 +1015,7 @@ function renderPublicMenu(menu) {
                 </div>
                 <div class="public-product-order">
                   <strong>${formatCurrency(product.price)}</strong>
-                  <button class="touch-button" type="button" data-public-add="${index}" aria-label="Add ${escapeHtml(productName)} to order">＋</button>
+                  <button class="touch-button" type="button" data-public-add="${index}" aria-label="${escapeHtml(copy.addToOrder(productName))}">＋</button>
                 </div>
               </article>
             `;
@@ -894,11 +1029,16 @@ function renderPublicMenu(menu) {
 
 function renderPublicCart(products) {
   const container = document.getElementById("publicCartItems");
+  const copy = getPublicMenuCopy();
   const entries = [...publicCart.entries()].filter(([index, quantity]) => products[index] && quantity > 0);
   const count = entries.reduce((sum, [, quantity]) => sum + quantity, 0);
   const total = entries.reduce((sum, [index, quantity]) => sum + Number(products[index].price || 0) * quantity, 0);
-  document.getElementById("publicCartCount").textContent = `${count} ${count === 1 ? "item" : "items"}`;
+  document.getElementById("publicCartTitle").textContent = copy.cartTitle;
+  document.getElementById("publicCartSubtitle").textContent = copy.cartSubtitle;
+  document.getElementById("publicCartCount").textContent = `${count} ${count === 1 ? copy.item : copy.items}`;
+  document.getElementById("publicCartTotalLabel").textContent = copy.total;
   document.getElementById("publicCartTotal").textContent = formatCurrency(total);
+  document.getElementById("publicCartNote").textContent = copy.whatsappNote;
   const orderLink = document.getElementById("sendWhatsAppOrder");
   const phone = activePublicMenu ? normalizeWhatsAppPhone(activePublicMenu.whatsapp) : "";
   if (count && phone.length >= 8 && phone.length <= 15) {
@@ -906,30 +1046,30 @@ function renderPublicCart(products) {
       `- ${products[index].name} x${quantity}: ${formatCurrency(Number(products[index].price) * quantity)}`
     );
     const message = [
-      `Bonjour, je souhaite commander depuis le menu ${activePublicMenu.name}:`,
+      copy.orderIntro(activePublicMenu.name),
       ...lines,
-      `Total: ${formatCurrency(total)}`
+      `${copy.totalLabel}: ${formatCurrency(total)}`
     ].join("\n");
     orderLink.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
     orderLink.setAttribute("aria-disabled", "false");
-    orderLink.textContent = "Order via WhatsApp";
+    orderLink.textContent = copy.orderViaWhatsApp;
   } else {
     orderLink.href = "#";
     orderLink.setAttribute("aria-disabled", "true");
-    orderLink.textContent = phone ? "Add products to order" : "WhatsApp not configured";
+    orderLink.textContent = phone ? copy.addProducts : copy.whatsappNotConfigured;
   }
 
   if (!entries.length) {
-    container.innerHTML = '<p class="cart-empty">Tap products to build your selection.</p>';
+    container.innerHTML = `<p class="cart-empty">${escapeHtml(copy.emptyCart)}</p>`;
     return;
   }
   container.innerHTML = entries.map(([index, quantity]) => `
     <div class="cart-line">
       <div><strong>${escapeHtml(products[index].name)}</strong><small>${formatCurrency(Number(products[index].price) * quantity)}</small></div>
       <div class="quantity-control">
-        <button type="button" aria-label="Remove one" data-cart-change="${index}" data-delta="-1">−</button>
+        <button type="button" aria-label="${escapeHtml(copy.removeOne)}" data-cart-change="${index}" data-delta="-1">−</button>
         <span>${quantity}</span>
-        <button type="button" aria-label="Add one" data-cart-change="${index}" data-delta="1">＋</button>
+        <button type="button" aria-label="${escapeHtml(copy.addOne)}" data-cart-change="${index}" data-delta="1">＋</button>
       </div>
     </div>
   `).join("");
