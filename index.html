@@ -220,15 +220,6 @@
   </div>
 
   <main id="publicMenuScreen" class="public-menu-screen hidden">
-    <header class="public-menu-header">
-      <div class="brand">
-        <span class="brand-mark"><i></i><i></i><i></i></span><span id="publicMenuBrandName">Your shop</span>
-      </div>
-      <div class="public-menu-badges">
-        <span id="publicMenuType" class="store-type-badge">Restaurant</span>
-        <span class="currency-badge">Prices in DH</span>
-      </div>
-    </header>
     <section class="public-menu-hero">
       <div class="public-menu-hero-copy">
         <div id="publicMenuLogo" class="public-menu-logo" hidden></div>
@@ -247,9 +238,15 @@
     <section class="public-menu-content">
       <div id="publicMenuProducts" class="public-menu-products"></div>
       <aside class="public-cart">
-        <div class="public-cart-heading"><h2>Your selection</h2><span id="publicCartCount">0 items</span></div>
+        <div class="public-cart-heading">
+          <div class="public-cart-title">
+            <span class="cart-icon" aria-hidden="true"></span>
+            <div><h2>Your order</h2><small>Review your items</small></div>
+          </div>
+          <span id="publicCartCount" class="cart-count">0 items</span>
+        </div>
         <div id="publicCartItems"><p class="cart-empty">Tap products to build your selection.</p></div>
-        <div class="public-cart-total"><span>Total</span><strong id="publicCartTotal">0 DH</strong></div>
+        <div class="public-cart-total"><span>Total to pay</span><strong id="publicCartTotal">0 DH</strong></div>
           <a id="sendWhatsAppOrder" class="primary-button order-button" href="#" target="_blank" rel="noopener" aria-disabled="true">Order via WhatsApp</a>
           <p class="cart-note">WhatsApp opens with your order. You confirm sending in WhatsApp; payment is not processed here.</p>
       </aside>

@@ -818,8 +818,6 @@ function renderPublicMenu(menu) {
   screen.style.setProperty("--menu-accent-ink", design.accentInk);
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
-  document.getElementById("publicMenuType").textContent = businessType.label;
-  document.getElementById("publicMenuBrandName").textContent = menu.name;
   document.getElementById("publicMenuHeroMark").textContent = businessType.artSymbol;
   document.getElementById("publicMenuEyebrow").textContent = businessType.eyebrow;
   document.getElementById("publicMenuName").textContent = menu.name;
