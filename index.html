@@ -213,7 +213,7 @@
           <div><p class="eyebrow">DIGITAL MENU</p><h1>Menus tactiles</h1></div>
           <button id="addMenuButton" class="primary-button compact">Create menu <span>＋</span></button>
         </div>
-        <p class="page-description">Create a branded, touch-friendly shop menu with photos, prices in DH, WhatsApp ordering and more than 100 design styles.</p>
+        <p class="page-description">Choose between two touch-friendly menu themes, then add product photos, categories, prices in DH and WhatsApp ordering.</p>
         <div id="menusList" class="menus-grid"></div>
       </div>
     </section>
@@ -235,12 +235,12 @@
         <p id="publicMenuEyebrow" class="eyebrow">RESTAURANT</p>
         <h1 id="publicMenuName">Menu</h1>
         <p id="publicMenuIntro">Explore our menu and place an order.</p>
-        <a class="public-menu-explore" href="#publicMenuProducts">Explore the collection <span>↓</span></a>
+        <a class="public-menu-explore" href="#publicMenuProducts">View the menu <span>↓</span></a>
       </div>
       <div class="public-menu-hero-art" aria-hidden="true">
         <img id="publicMenuHeroImage" class="public-menu-hero-image" alt="" hidden>
         <span id="publicMenuHeroMark" class="public-menu-hero-mark">✦</span>
-        <span class="public-menu-hero-caption">CURATED FOR YOU</span>
+        <span class="public-menu-hero-caption">CHEF'S SELECTION</span>
         <span class="public-menu-hero-orbit"></span>
       </div>
     </section>
@@ -326,11 +326,21 @@
           <option value="eyewear">Eyewear / Sunglasses</option>
         </select>
       </label>
-      <small id="menuDesignHelp" class="business-type-hint">Choose a business type to see a matching design.</small>
-      <label class="field"><span id="menuDesignSearchLabel">Search menu styles</span><input id="menuDesignSearch" type="search" placeholder="Editorial, glass, pop art..."></label>
-      <input id="menuDesignId" type="hidden" value="minimal-violet">
-      <div id="menuDesignGallery" class="design-gallery" role="group" aria-label="Choose a menu design"></div>
-      <div class="products-heading"><div><strong>Products</strong><small>Prices in DH · JPG, PNG or WebP photos (120 KB each, 350 KB total including logo)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
+      <fieldset class="theme-chooser">
+        <legend>Choose your menu theme</legend>
+        <label class="theme-option">
+          <input type="radio" name="menuDesign" value="wood-orange" checked>
+          <span class="theme-swatch theme-swatch-wood" aria-hidden="true"><i></i><i></i><b></b></span>
+          <span class="theme-option-copy"><strong>Wood &amp; orange</strong><small>Dark wood texture and bright orange labels</small></span>
+        </label>
+        <label class="theme-option">
+          <input type="radio" name="menuDesign" value="noir-red">
+          <span class="theme-swatch theme-swatch-noir" aria-hidden="true"><i></i><i></i><b></b></span>
+          <span class="theme-option-copy"><strong>Noir &amp; rouge</strong><small>Matte black, red accents and photo-led sections</small></span>
+        </label>
+      </fieldset>
+      <small class="business-type-hint">Add the same category name to group products together.</small>
+      <div class="products-heading"><div><strong>Products</strong><small>Category · prices in DH · photos up to 120 KB each (350 KB total including logo)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
       <div id="menuProductFields" class="menu-product-fields"></div>
       <button id="saveMenuButton" class="primary-button" type="submit">Save menu & create QR</button>
     </form>

@@ -20,96 +20,71 @@ let demoMode = false;
 const MAX_PRODUCT_IMAGE_DATA_URL_LENGTH = 120 * 1024;
 const MAX_MENU_IMAGE_DATA_URL_LENGTH = 350 * 1024;
 const MAX_MENU_DOCUMENT_JSON_BYTES = 650 * 1024;
-const DESIGN_FAMILIES = [
-  { id: "minimal", name: "Minimal", bg: "#f4f5f7", surface: "#ffffff", surfaceAlt: "#f8f9fb", text: "#242634", muted: "#737889", line: "#e5e7ed", radius: "16px", shadow: "0 8px 24px rgba(27,35,54,.06)" },
-  { id: "luxe", name: "Luxe", bg: "#f3eee5", surface: "#fffdf8", surfaceAlt: "#f8f1e4", text: "#352b25", muted: "#817263", line: "#e5d9c8", radius: "3px", shadow: "0 12px 30px rgba(69,49,26,.08)" },
-  { id: "bistro", name: "Bistro", bg: "#fff5e9", surface: "#fffaf2", surfaceAlt: "#f8ead8", text: "#37251a", muted: "#876e5a", line: "#edd9c4", radius: "10px", shadow: "0 7px 18px rgba(93,56,22,.07)" },
-  { id: "botanical", name: "Botanical", bg: "#edf5ef", surface: "#fbfefa", surfaceAlt: "#e5f0e7", text: "#183527", muted: "#668271", line: "#d4e5d8", radius: "24px", shadow: "0 12px 28px rgba(31,83,52,.09)" },
-  { id: "editorial", name: "Editorial", bg: "#f4f0ea", surface: "#fbf9f5", surfaceAlt: "#ece5db", text: "#28231f", muted: "#766b61", line: "#ded5ca", radius: "2px", shadow: "none" },
-  { id: "street", name: "Street food", bg: "#f1f0eb", surface: "#ffffff", surfaceAlt: "#e8e5dc", text: "#191a18", muted: "#62645f", line: "#d4d2ca", radius: "7px", shadow: "0 10px 20px rgba(20,22,18,.1)" },
-  { id: "nordic", name: "Nordic", bg: "#eef4f7", surface: "#fbfdfe", surfaceAlt: "#e5eef3", text: "#1d303b", muted: "#6d818c", line: "#d9e5eb", radius: "14px", shadow: "0 8px 22px rgba(38,73,91,.06)" },
-  { id: "midnight", name: "Midnight", bg: "#141821", surface: "#202531", surfaceAlt: "#292f3e", text: "#f4f5f8", muted: "#a9afbd", line: "#363d4c", radius: "14px", shadow: "0 12px 30px rgba(0,0,0,.24)" },
-  { id: "atelier", name: "Atelier", bg: "#f3efe8", surface: "#fffdf8", surfaceAlt: "#e9e1d5", text: "#2a2520", muted: "#766f64", line: "#ddd3c5", radius: "2px", shadow: "0 12px 30px rgba(69,49,26,.07)" },
-  { id: "aurora", name: "Aurora", bg: "#101225", surface: "#191d37", surfaceAlt: "#242b49", text: "#f5f4ff", muted: "#a9aed0", line: "#343b5d", radius: "22px", shadow: "0 18px 42px rgba(0,0,0,.25)" },
-  { id: "glass", name: "Glass studio", bg: "#e8f0f8", surface: "rgba(255,255,255,.76)", surfaceAlt: "rgba(255,255,255,.48)", text: "#1c3048", muted: "#65788e", line: "rgba(255,255,255,.78)", radius: "28px", shadow: "0 18px 42px rgba(42,72,103,.13)" },
-  { id: "mediterranean", name: "Mediterranean", bg: "#f8efe2", surface: "#fff9ee", surfaceAlt: "#f0dfc8", text: "#3e3024", muted: "#88715d", line: "#e5d3bb", radius: "24px", shadow: "0 12px 28px rgba(91,60,31,.1)" },
-  { id: "noir", name: "Neo noir", bg: "#0b0b0d", surface: "#151518", surfaceAlt: "#202024", text: "#f6f5f2", muted: "#a7a5a2", line: "#303034", radius: "4px", shadow: "0 18px 45px rgba(0,0,0,.32)" },
-  { id: "pop", name: "Pop art", bg: "#fef3d0", surface: "#fffaf0", surfaceAlt: "#ffe4a0", text: "#211f25", muted: "#655d55", line: "#2d2a27", radius: "14px", shadow: "5px 6px 0 rgba(33,31,37,.14)" },
-  { id: "monochrome", name: "Monochrome", bg: "#f4f4f2", surface: "#ffffff", surfaceAlt: "#ececea", text: "#151515", muted: "#666666", line: "#d8d8d5", radius: "0px", shadow: "none" },
-  { id: "organic", name: "Soft organic", bg: "#e9efe5", surface: "#f8fbf5", surfaceAlt: "#dfe9d7", text: "#23382b", muted: "#73816f", line: "#d2deca", radius: "30px", shadow: "0 14px 32px rgba(38,73,46,.1)" }
+const MENU_DESIGNS = [
+  {
+    id: "wood-orange",
+    familyId: "wood-orange",
+    name: "Wood & orange",
+    bg: "#15120f",
+    surface: "#211b16",
+    surfaceAlt: "#30271f",
+    text: "#fff8ef",
+    muted: "#cbbcae",
+    line: "#49392c",
+    radius: "16px",
+    shadow: "0 20px 55px rgba(0,0,0,.35)",
+    accent: "#ff7900",
+    accentInk: "#ffffff"
+  },
+  {
+    id: "noir-red",
+    familyId: "noir-red",
+    name: "Noir & rouge",
+    bg: "#09090c",
+    surface: "#111115",
+    surfaceAlt: "#1c1b20",
+    text: "#f8f5f2",
+    muted: "#b2aaab",
+    line: "#383038",
+    radius: "8px",
+    shadow: "0 20px 55px rgba(0,0,0,.42)",
+    accent: "#bd1027",
+    accentInk: "#ffffff"
+  }
 ];
-const DESIGN_ACCENTS = [
-  { id: "violet", name: "Violet", color: "#635bdb", ink: "#ffffff" },
-  { id: "amber", name: "Amber", color: "#d99028", ink: "#24190c" },
-  { id: "emerald", name: "Emerald", color: "#23845c", ink: "#ffffff" },
-  { id: "ocean", name: "Ocean", color: "#2878c7", ink: "#ffffff" },
-  { id: "coral", name: "Coral", color: "#e15f53", ink: "#ffffff" },
-  { id: "rose", name: "Rose", color: "#c74a75", ink: "#ffffff" },
-  { id: "teal", name: "Teal", color: "#168b89", ink: "#ffffff" }
-];
-const MENU_DESIGNS = DESIGN_FAMILIES.flatMap((family) => DESIGN_ACCENTS.map((accent) => ({
-  id: `${family.id}-${accent.id}`,
-  name: `${family.name} · ${accent.name}`,
-  familyId: family.id,
-  familyName: family.name,
-  bg: family.bg,
-  surface: family.surface,
-  surfaceAlt: family.surfaceAlt,
-  text: family.text,
-  muted: family.muted,
-  line: family.line,
-  radius: family.radius,
-  shadow: family.shadow,
-  accent: accent.color,
-  accentInk: accent.ink
-})));
-const LEGACY_DESIGNS = {
-  light: "minimal-violet",
-  dark: "midnight-violet",
-  orange: "bistro-amber",
-  forest: "botanical-emerald",
-  ocean: "nordic-ocean",
-  rose: "editorial-rose"
-};
 const BUSINESS_TYPES = {
   snack: {
     label: "Snack / Fast food",
-    defaultDesignId: "street-amber",
     artSymbol: "✦",
     eyebrow: "FAST FOOD",
     intro: "Build your order from our freshly prepared favourites."
   },
   restaurant: {
     label: "Restaurant",
-    defaultDesignId: "luxe-emerald",
     artSymbol: "✣",
     eyebrow: "RESTAURANT",
     intro: "Explore our menu, prepared with care and quality ingredients."
   },
   bar: {
     label: "Bar / Café",
-    defaultDesignId: "midnight-coral",
     artSymbol: "✧",
     eyebrow: "BAR & CAFÉ",
     intro: "Discover drinks and favourites for every moment."
   },
   office: {
     label: "Office / Services",
-    defaultDesignId: "minimal-ocean",
     artSymbol: "▦",
     eyebrow: "SERVICES",
     intro: "Explore our services and contact us to place a request."
   },
   pharmacy: {
     label: "Pharmacy",
-    defaultDesignId: "nordic-emerald",
     artSymbol: "＋",
     eyebrow: "PHARMACY",
     intro: "Browse our available products and contact our pharmacy with questions."
   },
   eyewear: {
     label: "Eyewear / Sunglasses",
-    defaultDesignId: "editorial-violet",
     artSymbol: "◉",
     eyebrow: "EYEWEAR",
     intro: "Discover our eyewear collection and find your next favourite pair."
@@ -122,10 +97,6 @@ const state = {
   qrs: [],
   menus: []
 };
-
-document.getElementById("menuDesignSearchLabel").textContent = `Search ${MENU_DESIGNS.length} styles`;
-document.getElementById("menuDesignHelp").textContent =
-  `Choose a business type for a matching starting design, then browse all ${MENU_DESIGNS.length} styles.`;
 
 function firebaseConfigured() {
   return window.firebaseConfig && window.firebaseConfig.apiKey && window.firebaseConfig.projectId;
@@ -450,22 +421,6 @@ removeMenuLogoButton.addEventListener("click", () => {
   menuLogoPreview.hidden = true;
   removeMenuLogoButton.hidden = true;
 });
-document.getElementById("menuDesignSearch").addEventListener("input", (event) => {
-  renderMenuDesignGallery(event.target.value, document.getElementById("menuDesignId").value);
-});
-document.getElementById("menuDesignGallery").addEventListener("click", (event) => {
-  const choice = event.target.closest("[data-design-id]");
-  if (!choice) return;
-  document.getElementById("menuDesignId").value = choice.dataset.designId;
-  renderMenuDesignGallery(document.getElementById("menuDesignSearch").value, choice.dataset.designId);
-});
-document.getElementById("menuBusinessType").addEventListener("change", (event) => {
-  const businessType = BUSINESS_TYPES[event.target.value] || BUSINESS_TYPES.restaurant;
-  document.getElementById("menuDesignSearch").value = "";
-  document.getElementById("menuDesignId").value = businessType.defaultDesignId;
-  renderMenuDesignGallery("", businessType.defaultDesignId);
-});
-
 function openMenuModal(menu) {
   const form = document.getElementById("menuForm");
   form.reset();
@@ -489,13 +444,12 @@ function openMenuModal(menu) {
   }
   const businessTypeId = menu && BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
   document.getElementById("menuBusinessType").value = businessTypeId;
-  const legacyDesignId = menu && LEGACY_DESIGNS[menu.theme];
   const selectedDesignId = menu && MENU_DESIGNS.some((design) => design.id === menu.designId)
     ? menu.designId
-    : legacyDesignId || BUSINESS_TYPES[businessTypeId].defaultDesignId;
-  document.getElementById("menuDesignId").value = selectedDesignId;
-  document.getElementById("menuDesignSearch").value = "";
-  renderMenuDesignGallery("", selectedDesignId);
+    : MENU_DESIGNS[0].id;
+  form.querySelectorAll('input[name="menuDesign"]').forEach((input) => {
+    input.checked = input.value === selectedDesignId;
+  });
   const fields = document.getElementById("menuProductFields");
   fields.replaceChildren();
 
@@ -507,24 +461,6 @@ function openMenuModal(menu) {
     addMenuProductField();
   }
   menuModal.showModal();
-}
-
-function renderMenuDesignGallery(query, selectedId) {
-  const normalizedQuery = query.trim().toLowerCase();
-  const designs = MENU_DESIGNS.filter((design) => `${design.name} ${design.familyName}`.toLowerCase().includes(normalizedQuery));
-  const gallery = document.getElementById("menuDesignGallery");
-  if (!designs.length) {
-    gallery.innerHTML = '<p class="design-empty">No designs match your search.</p>';
-    return;
-  }
-  gallery.innerHTML = `<p class="design-count">${designs.length} designs</p>${designs.map((design) => `
-    <button class="design-tile${design.id === selectedId ? " selected" : ""}" type="button" data-design-id="${design.id}" aria-pressed="${design.id === selectedId}" title="${design.name}">
-      <span class="design-tile-preview design-${design.familyId}" style="--preview-bg:${design.bg};--preview-surface:${design.surface};--preview-text:${design.text};--preview-accent:${design.accent}">
-        <strong>MENU</strong><i></i><i></i><b></b>
-      </span>
-      <span class="design-tile-name">${escapeHtml(design.name)}</span>
-    </button>
-  `).join("")}`;
 }
 
 function addMenuProductField(product) {
@@ -550,6 +486,13 @@ function addMenuProductField(product) {
   description.placeholder = "Description (optional)";
   description.setAttribute("aria-label", "Product description");
   description.value = product ? product.description || "" : "";
+
+  const category = document.createElement("input");
+  category.className = "product-category";
+  category.type = "text";
+  category.placeholder = "Category (e.g. Starters)";
+  category.setAttribute("aria-label", "Product category");
+  category.value = product ? product.category || "" : "";
 
   const price = document.createElement("input");
   price.className = "product-price";
@@ -597,7 +540,7 @@ function addMenuProductField(product) {
     row.remove();
   });
 
-  details.append(name, description, price);
+  details.append(name, description, category, price);
   details.append(photo);
   row.append(details, remove);
   document.getElementById("menuProductFields").appendChild(row);
@@ -612,7 +555,8 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
   }
   const id = document.getElementById("menuRecordId").value || createId();
   const existing = state.menus.find((menu) => menu.id === id);
-  const design = MENU_DESIGNS.find((item) => item.id === document.getElementById("menuDesignId").value) || MENU_DESIGNS[0];
+  const selectedDesignInput = document.querySelector('input[name="menuDesign"]:checked');
+  const design = MENU_DESIGNS.find((item) => item.id === (selectedDesignInput && selectedDesignInput.value)) || MENU_DESIGNS[0];
   const menu = {
     id,
     name: document.getElementById("menuName").value.trim(),
@@ -627,6 +571,7 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
       id: row.dataset.productId || createId(),
       name: row.querySelector(".product-name").value.trim(),
       description: row.querySelector(".product-description").value.trim(),
+      category: row.querySelector(".product-category").value.trim(),
       price: Number(row.querySelector(".product-price").value),
       imageUrl: row.dataset.imageUrl || "",
       imagePath: row.dataset.imagePath || "",
@@ -858,14 +803,11 @@ function renderPublicMenu(menu) {
   const screen = document.getElementById("publicMenuScreen");
   const businessTypeId = BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
   const businessType = BUSINESS_TYPES[businessTypeId];
-  const designId = MENU_DESIGNS.some((design) => design.id === menu.designId)
-    ? menu.designId
-    : LEGACY_DESIGNS[menu.theme] || MENU_DESIGNS[0].id;
-  const design = MENU_DESIGNS.find((item) => item.id === designId) || MENU_DESIGNS[0];
-  screen.classList.remove(...DESIGN_FAMILIES.map((family) => `design-${family.id}`));
-  screen.classList.remove(...Object.keys(BUSINESS_TYPES).map((typeId) => `store-${typeId}`));
+  const design = MENU_DESIGNS.find((item) => item.id === menu.designId) || MENU_DESIGNS[0];
+  [...screen.classList].filter((className) =>
+    className.startsWith("design-") || className.startsWith("store-")
+  ).forEach((className) => screen.classList.remove(className));
   screen.classList.add(`design-${design.familyId}`);
-  screen.classList.add(`store-${businessTypeId}`);
   screen.style.setProperty("--menu-bg", design.bg);
   screen.style.setProperty("--menu-surface", design.surface);
   screen.style.setProperty("--menu-surface-alt", design.surfaceAlt);
@@ -913,29 +855,41 @@ function renderPublicMenu(menu) {
   if (!products.length) {
     productContainer.innerHTML = '<div class="empty-state">No products in this menu yet.</div>';
   } else {
-    productContainer.innerHTML = products.map((product, index) => {
-      const productName = String(product.name || "Product");
-      const visual = product.imageUrl
-        ? `<img class="public-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(productName)}" loading="lazy">`
-        : `<span class="public-product-placeholder">${escapeHtml(productName.charAt(0).toUpperCase())}</span>`;
-      return `
-        <article class="public-product-card">
-          <div class="public-product-visual">
-            ${visual}
-            <span class="public-product-number">${String(index + 1).padStart(2, "0")}</span>
-          </div>
-          <div class="public-product-info">
-            <span class="public-product-kicker">${escapeHtml(businessType.label)}</span>
-            <h2>${escapeHtml(productName)}</h2>
-            <p>${escapeHtml(product.description || "")}</p>
-            <div class="public-product-footer">
-              <strong>${formatCurrency(product.price)}</strong>
-              <button class="primary-button touch-button" type="button" data-public-add="${index}">Add to order <span>＋</span></button>
-            </div>
-          </div>
-        </article>
-      `;
-    }).join("");
+    const categories = new Map();
+    products.forEach((product, index) => {
+      const category = String(product.category || "").trim() || "Menu";
+      if (!categories.has(category)) categories.set(category, []);
+      categories.get(category).push({ product, index });
+    });
+    productContainer.innerHTML = [...categories.entries()].map(([category, items], categoryIndex) => `
+      <section class="public-menu-category">
+        <header class="public-menu-category-heading">
+          <span>${String(categoryIndex + 1).padStart(2, "0")}</span>
+          <h2>${escapeHtml(category)}</h2>
+        </header>
+        <div class="public-menu-category-items">
+          ${items.map(({ product, index }) => {
+            const productName = String(product.name || "Product");
+            const visual = product.imageUrl
+              ? `<img class="public-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(productName)}" loading="lazy">`
+              : `<span class="public-product-placeholder">${escapeHtml(productName.charAt(0).toUpperCase())}</span>`;
+            return `
+              <article class="public-product-row">
+                <div class="public-product-visual">${visual}</div>
+                <div class="public-product-info">
+                  <h3>${escapeHtml(productName)}</h3>
+                  <p>${escapeHtml(product.description || "")}</p>
+                </div>
+                <div class="public-product-order">
+                  <strong>${formatCurrency(product.price)}</strong>
+                  <button class="touch-button" type="button" data-public-add="${index}" aria-label="Add ${escapeHtml(productName)} to order">＋</button>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      </section>
+    `).join("");
   }
   renderPublicCart(products);
 }
