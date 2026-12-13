@@ -150,6 +150,32 @@ function getPublicMenuCopy() {
   return PUBLIC_MENU_COPY[publicMenuLanguage] || PUBLIC_MENU_COPY.fr;
 }
 
+function getLocalizedText(arabicText, defaultText) {
+  const translation = publicMenuLanguage === "ar" && typeof arabicText === "string"
+    ? arabicText.trim()
+    : "";
+  return translation || String(defaultText || "");
+}
+
+function getLocalizedMenuName(menu) {
+  return getLocalizedText(menu.nameAr, menu.name);
+}
+
+function getLocalizedProductName(product) {
+  return getLocalizedText(product.nameAr, product.name || "Product");
+}
+
+function getLocalizedProductDescription(product) {
+  return getLocalizedText(product.descriptionAr, product.description || "");
+}
+
+function getLocalizedCategoryName(category, menu) {
+  const translations = menu.categoryTranslations && typeof menu.categoryTranslations === "object"
+    ? menu.categoryTranslations
+    : {};
+  return getLocalizedText(translations[category], category);
+}
+
 const state = {
   clients: [],
   sales: [],
@@ -461,6 +487,7 @@ const removeMenuLogoButton = document.getElementById("removeMenuLogo");
 let categoryIconFiles = new Map();
 let removedCategoryIcons = new Set();
 let categoryIconPreviewUrls = new Set();
+let categoryArabicTranslations = new Map();
 document.getElementById("addMenuButton").addEventListener("click", () => openMenuModal());
 document.getElementById("addProductButton").addEventListener("click", () => addMenuProductField());
 menuModal.addEventListener("close", resetCategoryIconEditorState);
@@ -519,6 +546,12 @@ function openMenuModal(menu) {
   const fields = document.getElementById("menuProductFields");
   fields.replaceChildren();
 
+  document.getElementById("menuNameAr").value = menu ? menu.nameAr || "" : "";
+  categoryArabicTranslations = new Map(
+    Object.entries(menu && menu.categoryTranslations && typeof menu.categoryTranslations === "object"
+      ? menu.categoryTranslations
+      : {})
+  );
   if (menu) {
     document.getElementById("menuName").value = menu.name;
     document.getElementById("menuWhatsApp").value = menu.whatsapp || "";
@@ -535,6 +568,7 @@ function resetCategoryIconEditorState() {
   categoryIconPreviewUrls.clear();
   categoryIconFiles.clear();
   removedCategoryIcons.clear();
+  categoryArabicTranslations.clear();
 }
 
 function renderCategoryIconFields() {
@@ -573,6 +607,18 @@ function renderCategoryIconFields() {
     const hint = document.createElement("small");
     hint.textContent = "Optional category icon";
     label.append(name, hint);
+
+    const arabicName = document.createElement("input");
+    arabicName.className = "category-arabic-translation";
+    arabicName.type = "text";
+    arabicName.lang = "ar";
+    arabicName.dir = "rtl";
+    arabicName.placeholder = "Arabic category name";
+    arabicName.setAttribute("aria-label", `Arabic name for category ${category}`);
+    arabicName.value = categoryArabicTranslations.get(category) || "";
+    arabicName.addEventListener("input", () => {
+      categoryArabicTranslations.set(category, arabicName.value.trim());
+    });
 
     const preview = document.createElement("img");
     preview.className = "category-icon-preview";
@@ -613,7 +659,7 @@ function renderCategoryIconFields() {
       renderCategoryIconFields();
     });
 
-    row.append(label, preview, input, removeButton);
+    row.append(label, arabicName, preview, input, removeButton);
     container.appendChild(row);
   });
   refreshCategoryIconUploadButtons();
@@ -664,6 +710,18 @@ function addMenuProductField(product) {
   name.setAttribute("aria-label", "Product name");
   name.required = true;
   name.value = product ? product.name : "";
+  const nameFields = document.createElement("div");
+  nameFields.className = "product-field-pair";
+  nameFields.appendChild(name);
+  const nameArabic = document.createElement("input");
+  nameArabic.className = "product-name-ar";
+  nameArabic.type = "text";
+  nameArabic.lang = "ar";
+  nameArabic.dir = "rtl";
+  nameArabic.placeholder = "Product name in Arabic (optional)";
+  nameArabic.setAttribute("aria-label", "Product name in Arabic");
+  nameArabic.value = product ? product.nameAr || "" : "";
+  nameFields.appendChild(nameArabic);
 
   const description = document.createElement("input");
   description.className = "product-description";
@@ -671,6 +729,18 @@ function addMenuProductField(product) {
   description.placeholder = "Description (optional)";
   description.setAttribute("aria-label", "Product description");
   description.value = product ? product.description || "" : "";
+  const descriptionFields = document.createElement("div");
+  descriptionFields.className = "product-field-pair";
+  descriptionFields.appendChild(description);
+  const descriptionArabic = document.createElement("input");
+  descriptionArabic.className = "product-description-ar";
+  descriptionArabic.type = "text";
+  descriptionArabic.lang = "ar";
+  descriptionArabic.dir = "rtl";
+  descriptionArabic.placeholder = "Description in Arabic (optional)";
+  descriptionArabic.setAttribute("aria-label", "Product description in Arabic");
+  descriptionArabic.value = product ? product.descriptionAr || "" : "";
+  descriptionFields.appendChild(descriptionArabic);
 
   const category = document.createElement("input");
   category.className = "product-category";
@@ -758,7 +828,7 @@ function addMenuProductField(product) {
     renderCategoryIconFields();
   });
 
-  details.append(name, description, categoryControl, price);
+  details.append(nameFields, descriptionFields, categoryControl, price);
   details.append(photo);
   row.append(details, remove);
   document.getElementById("menuProductFields").appendChild(row);
@@ -780,16 +850,20 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
     ? existing.categoryIcons
     : {};
   const categoryIcons = {};
-  [...new Set(rows.map((row) => row.querySelector(".product-category").value.trim()).filter(Boolean))]
-    .forEach((category) => {
-      const imageUrl = typeof savedCategoryIcons[category] === "string" ? savedCategoryIcons[category] : "";
-      const imageFile = categoryIconFiles.get(category) || null;
-      const remove = removedCategoryIcons.has(category);
-      if (imageUrl || imageFile || remove) categoryIcons[category] = { imageUrl, imageFile, remove };
-    });
+  const categories = [...new Set(rows.map((row) => row.querySelector(".product-category").value.trim()).filter(Boolean))];
+  const categoryTranslations = {};
+  categories.forEach((category) => {
+    const imageUrl = typeof savedCategoryIcons[category] === "string" ? savedCategoryIcons[category] : "";
+    const imageFile = categoryIconFiles.get(category) || null;
+    const remove = removedCategoryIcons.has(category);
+    if (imageUrl || imageFile || remove) categoryIcons[category] = { imageUrl, imageFile, remove };
+    const translation = (categoryArabicTranslations.get(category) || "").trim();
+    if (translation) categoryTranslations[category] = translation;
+  });
   const menu = {
     id,
     name: document.getElementById("menuName").value.trim(),
+    nameAr: document.getElementById("menuNameAr").value.trim(),
     whatsapp: normalizeWhatsAppPhone(document.getElementById("menuWhatsApp").value),
     logoUrl: existing && existing.logoUrl ? existing.logoUrl : "",
     logoFile: menuLogoInput.files && menuLogoInput.files[0] || null,
@@ -799,10 +873,13 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
     designId: design.id,
     theme: design.familyId,
     categoryIcons,
+    categoryTranslations,
     products: rows.map((row) => ({
       id: row.dataset.productId || createId(),
       name: row.querySelector(".product-name").value.trim(),
+      nameAr: row.querySelector(".product-name-ar").value.trim(),
       description: row.querySelector(".product-description").value.trim(),
+      descriptionAr: row.querySelector(".product-description-ar").value.trim(),
       category: row.querySelector(".product-category").value.trim(),
       price: Number(row.querySelector(".product-price").value),
       imageUrl: row.dataset.imageUrl || "",
@@ -914,10 +991,12 @@ async function saveMenu(menu) {
     const timestamp = firebase.firestore.FieldValue.serverTimestamp();
     const menuPayload = {
       name: menu.name,
+      nameAr: menu.nameAr,
       whatsapp: menu.whatsapp,
       logoUrl: menu.logoUrl,
       bannerUrl: menu.bannerUrl,
       categoryIcons: menu.categoryIcons,
+      categoryTranslations: menu.categoryTranslations,
       storeType: menu.storeType,
       designId: menu.designId,
       theme: menu.theme,
@@ -1078,6 +1157,9 @@ function renderPublicMenu(menu, preserveCart) {
   activePublicMenu = menu;
   if (!preserveCart) publicCart.clear();
   const screen = document.getElementById("publicMenuScreen");
+  const selectedCategoryIndex = preserveCart
+    ? screen.querySelector("#publicMenuCategoryNav .menu-category-chip.is-active")?.dataset.categoryTarget
+    : undefined;
   const copy = getPublicMenuCopy();
   screen.lang = publicMenuLanguage;
   screen.dir = publicMenuLanguage === "ar" ? "rtl" : "ltr";
@@ -1100,7 +1182,8 @@ function renderPublicMenu(menu, preserveCart) {
   screen.style.setProperty("--menu-accent-ink", design.accentInk);
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
-  document.getElementById("publicMenuName").textContent = menu.name;
+  const menuName = getLocalizedMenuName(menu);
+  document.getElementById("publicMenuName").textContent = menuName;
   const bannerContainer = document.getElementById("publicMenuBanner");
   const menuNameHeading = document.getElementById("publicMenuName");
   menuNameHeading.classList.add("visually-hidden");
@@ -1108,7 +1191,7 @@ function renderPublicMenu(menu, preserveCart) {
   if (menu.bannerUrl) {
     const bannerImage = document.createElement("img");
     bannerImage.src = menu.bannerUrl;
-    bannerImage.alt = copy.bannerAlt(menu.name);
+    bannerImage.alt = copy.bannerAlt(menuName);
     bannerImage.fetchPriority = "high";
     bannerContainer.appendChild(bannerImage);
     bannerContainer.hidden = false;
@@ -1120,7 +1203,7 @@ function renderPublicMenu(menu, preserveCart) {
   if (menu.logoUrl) {
     const logo = document.createElement("img");
     logo.src = menu.logoUrl;
-    logo.alt = copy.logoAlt(menu.name);
+    logo.alt = copy.logoAlt(menuName);
     logoContainer.appendChild(logo);
     logoContainer.hidden = false;
   } else {
@@ -1149,22 +1232,23 @@ function renderPublicMenu(menu, preserveCart) {
     categoryNav.setAttribute("aria-label", copy.categories);
     categoryNav.innerHTML = [...categories.keys()].map((category, categoryIndex) => {
       const iconUrl = getCategoryIcon(category);
+      const categoryName = getLocalizedCategoryName(category, menu);
       const iconMarkup = iconUrl
         ? `<img class="menu-category-chip-icon" src="${escapeHtml(iconUrl)}" alt="">`
         : "";
       return `
         <button
-          class="menu-category-chip${categoryIndex === 0 ? " is-active" : ""}"
+          class="menu-category-chip"
           type="button"
           data-category-target="${categoryIndex}"
           aria-controls="public-menu-category-${categoryIndex}"
-          ${categoryIndex === 0 ? 'aria-current="location"' : ""}
-        >${iconMarkup}<span>${escapeHtml(category)}</span></button>
+        >${iconMarkup}<span>${escapeHtml(categoryName)}</span></button>
       `;
     }).join("");
     categoryNav.hidden = false;
     productContainer.innerHTML = [...categories.entries()].map(([category, items], categoryIndex) => {
       const iconUrl = getCategoryIcon(category);
+      const categoryName = getLocalizedCategoryName(category, menu);
       const iconMarkup = iconUrl
         ? `<img class="menu-category-icon" src="${escapeHtml(iconUrl)}" alt="">`
         : "";
@@ -1173,11 +1257,12 @@ function renderPublicMenu(menu, preserveCart) {
           <header class="menu-category-heading">
             <span>${String(categoryIndex + 1).padStart(2, "0")}</span>
             ${iconMarkup}
-            <h2>${escapeHtml(category)}</h2>
+            <h2>${escapeHtml(categoryName)}</h2>
           </header>
           <div class="menu-category-grid">
             ${items.map(({ product, index }) => {
-              const productName = String(product.name || "Product");
+              const productName = getLocalizedProductName(product);
+              const productDescription = getLocalizedProductDescription(product);
               const visual = product.imageUrl
                 ? `<img class="menu-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(productName)}" loading="lazy">`
                 : `<span class="menu-product-placeholder">${escapeHtml(productName.charAt(0).toUpperCase())}</span>`;
@@ -1186,7 +1271,7 @@ function renderPublicMenu(menu, preserveCart) {
                   <div class="menu-product-media">${visual}</div>
                   <div class="menu-product-info">
                     <h3>${escapeHtml(productName)}</h3>
-                    <p>${escapeHtml(product.description || "")}</p>
+                    <p>${escapeHtml(productDescription)}</p>
                     <div class="menu-product-actions">
                       <strong>${formatCurrency(product.price)}</strong>
                       <button class="menu-add-button" type="button" data-public-add="${index}" aria-label="${escapeHtml(copy.addToOrder(productName))}"><span aria-hidden="true">＋</span></button>
@@ -1199,6 +1284,9 @@ function renderPublicMenu(menu, preserveCart) {
         </section>
       `;
     }).join("");
+  }
+  if (selectedCategoryIndex !== undefined) {
+    categoryNav.querySelector(`[data-category-target="${selectedCategoryIndex}"]`)?.click();
   }
   renderPublicCart(products);
 }
@@ -1225,10 +1313,10 @@ function renderPublicCart(products) {
   const phone = activePublicMenu ? normalizeWhatsAppPhone(activePublicMenu.whatsapp) : "";
   if (count && phone.length >= 8 && phone.length <= 15) {
     const lines = entries.map(([index, quantity]) =>
-      `- ${products[index].name} x${quantity}: ${formatCurrency(Number(products[index].price) * quantity)}`
+      `- ${getLocalizedProductName(products[index])} x${quantity}: ${formatCurrency(Number(products[index].price) * quantity)}`
     );
     const message = [
-      copy.orderIntro(activePublicMenu.name),
+      copy.orderIntro(getLocalizedMenuName(activePublicMenu)),
       ...lines,
       `${copy.totalLabel}: ${formatCurrency(total)}`
     ].join("\n");
@@ -1247,7 +1335,7 @@ function renderPublicCart(products) {
   }
   container.innerHTML = entries.map(([index, quantity]) => `
     <div class="cart-line">
-      <div><strong>${escapeHtml(products[index].name)}</strong><small>${formatCurrency(Number(products[index].price) * quantity)}</small></div>
+      <div><strong>${escapeHtml(getLocalizedProductName(products[index]))}</strong><small>${formatCurrency(Number(products[index].price) * quantity)}</small></div>
       <div class="quantity-control">
         <button type="button" aria-label="${escapeHtml(copy.removeOne)}" data-cart-change="${index}" data-delta="-1">−</button>
         <span>${quantity}</span>
@@ -1273,8 +1361,12 @@ document.getElementById("publicMenuCategoryNav").addEventListener("click", (even
   document.querySelectorAll("#publicMenuCategoryNav .menu-category-chip").forEach((chip) => {
     const active = chip === button;
     chip.classList.toggle("is-active", active);
+    chip.setAttribute("aria-pressed", String(active));
     if (active) chip.setAttribute("aria-current", "location");
     else chip.removeAttribute("aria-current");
+  });
+  document.querySelectorAll("#publicMenuProducts > .menu-category").forEach((category) => {
+    category.hidden = category !== target;
   });
   target.scrollIntoView({
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
