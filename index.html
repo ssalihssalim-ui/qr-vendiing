@@ -6,7 +6,7 @@
   <title>Nexa Agency</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -228,10 +228,12 @@
         <option value="ar">العربية</option>
       </select>
     </div>
+    <div id="publicMenuBanner" class="public-menu-banner" hidden></div>
     <header class="digital-menu-header">
       <div id="publicMenuLogo" class="public-menu-logo" hidden></div>
-      <h1 id="publicMenuName">Menu</h1>
+      <h1 id="publicMenuName" class="visually-hidden">Menu</h1>
     </header>
+    <nav id="publicMenuCategoryNav" class="public-menu-category-nav" aria-label="Catégories du menu" hidden></nav>
     <section class="digital-menu-layout">
       <div id="publicMenuProducts" class="digital-menu-categories"></div>
       <aside class="public-cart">
@@ -317,7 +319,16 @@
           <input id="menuLogoInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a shop logo">
         </div>
         <button id="removeMenuLogo" class="text-button danger-button" type="button" hidden>Remove logo</button>
-        <small class="business-type-hint">Logo is automatically compressed and included in the 350 KB total image limit.</small>
+        <small class="business-type-hint">Logo is automatically compressed; all menu images share a 350 KB total limit.</small>
+      </div>
+      <div class="field menu-banner-field">
+        <span>Menu banner photo (optional)</span>
+        <div class="menu-banner-control">
+          <img id="menuBannerPreview" class="menu-banner-preview" alt="Menu banner preview" hidden>
+          <input id="menuBannerInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a menu banner photo">
+        </div>
+        <button id="removeMenuBanner" class="text-button danger-button" type="button" hidden>Remove banner</button>
+        <small class="business-type-hint">Displayed full-width above the menu. JPG, PNG or WebP; automatically compressed and included in the 350 KB total image limit.</small>
       </div>
       <label class="field"><span>Type of business</span>
         <select id="menuBusinessType">
@@ -334,17 +345,19 @@
         <label class="theme-option">
           <input type="radio" name="menuDesign" value="wood-orange" checked>
           <span class="theme-swatch theme-swatch-wood" aria-hidden="true"><i></i><i></i><b></b></span>
-          <span class="theme-option-copy"><strong>Wood &amp; orange</strong><small>Dark wood texture and bright orange labels</small></span>
+          <span class="theme-option-copy"><strong>Crème &amp; terracotta</strong><small>Warm light surfaces with a restrained terracotta accent</small></span>
         </label>
         <label class="theme-option">
           <input type="radio" name="menuDesign" value="noir-red">
           <span class="theme-swatch theme-swatch-noir" aria-hidden="true"><i></i><i></i><b></b></span>
-          <span class="theme-option-copy"><strong>Noir &amp; rouge</strong><small>Matte black, red accents and photo-led sections</small></span>
+          <span class="theme-option-copy"><strong>Noir &amp; bordeaux</strong><small>Soft charcoal surfaces with a muted bordeaux accent</small></span>
         </label>
       </fieldset>
       <small class="business-type-hint">Add the same category name to group products together.</small>
-      <div class="products-heading"><div><strong>Products</strong><small>Category · prices in DH · photos up to 120 KB each (350 KB total including logo)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
+      <div class="products-heading"><div><strong>Products</strong><small>Category · prices in DH · photos up to 120 KB each (350 KB total including logo, banner and icons)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
       <div id="menuProductFields" class="menu-product-fields"></div>
+      <div class="products-heading category-icons-heading"><div><strong>Category icons</strong><small>Upload one optional PNG, JPG or WebP icon per category (up to 120 KB each).</small></div></div>
+      <div id="menuCategoryIconFields" class="category-icon-fields"></div>
       <button id="saveMenuButton" class="primary-button" type="submit">Save menu & create QR</button>
     </form>
   </dialog>

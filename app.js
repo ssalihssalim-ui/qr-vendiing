@@ -24,31 +24,31 @@ const MENU_DESIGNS = [
   {
     id: "wood-orange",
     familyId: "wood-orange",
-    name: "Wood & orange",
-    bg: "#15120f",
-    surface: "#211b16",
-    surfaceAlt: "#30271f",
-    text: "#fff8ef",
-    muted: "#cbbcae",
-    line: "#49392c",
-    radius: "16px",
-    shadow: "0 20px 55px rgba(0,0,0,.35)",
-    accent: "#ff7900",
+    name: "Crème & terracotta",
+    bg: "#f7f4ee",
+    surface: "#fffefa",
+    surfaceAlt: "#f0e9dd",
+    text: "#25231f",
+    muted: "#756f65",
+    line: "#e7dfd2",
+    radius: "18px",
+    shadow: "0 12px 32px rgba(52,42,29,.08)",
+    accent: "#bd5e32",
     accentInk: "#ffffff"
   },
   {
     id: "noir-red",
     familyId: "noir-red",
-    name: "Noir & rouge",
-    bg: "#09090c",
-    surface: "#111115",
-    surfaceAlt: "#1c1b20",
-    text: "#f8f5f2",
-    muted: "#b2aaab",
-    line: "#383038",
-    radius: "8px",
-    shadow: "0 20px 55px rgba(0,0,0,.42)",
-    accent: "#bd1027",
+    name: "Noir & bordeaux",
+    bg: "#171819",
+    surface: "#222426",
+    surfaceAlt: "#2c2f31",
+    text: "#f5f3ef",
+    muted: "#b4b0aa",
+    line: "#3b3e40",
+    radius: "18px",
+    shadow: "0 16px 40px rgba(0,0,0,.22)",
+    accent: "#c65b65",
     accentInk: "#ffffff"
   }
 ];
@@ -63,6 +63,7 @@ const BUSINESS_TYPES = {
 const PUBLIC_MENU_COPY = {
   fr: {
     language: "Langue",
+    categories: "Catégories",
     viewCart: "Voir le panier",
     cartTitle: "Votre commande",
     cartSubtitle: "Vérifiez vos articles",
@@ -82,10 +83,12 @@ const PUBLIC_MENU_COPY = {
     orderIntro: (name) => `Bonjour, je souhaite commander depuis le menu ${name} :`,
     totalLabel: "Total",
     logoAlt: (name) => `Logo de ${name}`,
+    bannerAlt: (name) => `Bannière du menu de ${name}`,
     defaultCategory: "Menu",
   },
   en: {
     language: "Language",
+    categories: "Categories",
     viewCart: "View order",
     cartTitle: "Your order",
     cartSubtitle: "Review your items",
@@ -105,10 +108,12 @@ const PUBLIC_MENU_COPY = {
     orderIntro: (name) => `Hello, I would like to order from the menu ${name}:`,
     totalLabel: "Total",
     logoAlt: (name) => `${name} logo`,
+    bannerAlt: (name) => `${name} menu banner`,
     defaultCategory: "Menu",
   },
   ar: {
     language: "اللغة",
+    categories: "الفئات",
     viewCart: "عرض الطلب",
     cartTitle: "طلبك",
     cartSubtitle: "راجع المنتجات",
@@ -128,10 +133,18 @@ const PUBLIC_MENU_COPY = {
     orderIntro: (name) => `مرحباً، أود الطلب من قائمة ${name}:`,
     totalLabel: "المجموع",
     logoAlt: (name) => `شعار ${name}`,
+    bannerAlt: (name) => `صورة قائمة ${name}`,
     defaultCategory: "القائمة",
   }
 };
-let publicMenuLanguage = "fr";
+const publicMenuId = new URL(window.location.href).searchParams.get("menu");
+const publicMenuLanguageStorageKey = publicMenuId
+  ? `nexaPublicMenuLanguage:${publicMenuId}`
+  : "nexaPublicMenuLanguage";
+const savedPublicMenuLanguage = localStorage.getItem(publicMenuLanguageStorageKey);
+let publicMenuLanguage = Object.prototype.hasOwnProperty.call(PUBLIC_MENU_COPY, savedPublicMenuLanguage)
+  ? savedPublicMenuLanguage
+  : "fr";
 
 function getPublicMenuCopy() {
   return PUBLIC_MENU_COPY[publicMenuLanguage] || PUBLIC_MENU_COPY.fr;
@@ -443,8 +456,15 @@ const menuModal = document.getElementById("menuModal");
 const menuLogoInput = document.getElementById("menuLogoInput");
 const menuLogoPreview = document.getElementById("menuLogoPreview");
 const removeMenuLogoButton = document.getElementById("removeMenuLogo");
+const menuBannerInput = document.getElementById("menuBannerInput");
+const menuBannerPreview = document.getElementById("menuBannerPreview");
+const removeMenuBannerButton = document.getElementById("removeMenuBanner");
+let categoryIconFiles = new Map();
+let removedCategoryIcons = new Set();
+let categoryIconPreviewUrls = new Set();
 document.getElementById("addMenuButton").addEventListener("click", () => openMenuModal());
 document.getElementById("addProductButton").addEventListener("click", () => addMenuProductField());
+menuModal.addEventListener("close", resetCategoryIconEditorState);
 menuLogoInput.addEventListener("change", () => {
   const file = menuLogoInput.files && menuLogoInput.files[0];
   if (!file) return;
@@ -467,7 +487,30 @@ removeMenuLogoButton.addEventListener("click", () => {
   menuLogoPreview.hidden = true;
   removeMenuLogoButton.hidden = true;
 });
+menuBannerInput.addEventListener("change", () => {
+  const file = menuBannerInput.files && menuBannerInput.files[0];
+  if (!file) return;
+  if (menuBannerPreview.dataset.objectUrl) URL.revokeObjectURL(menuBannerPreview.dataset.objectUrl);
+  menuBannerPreview.dataset.objectUrl = URL.createObjectURL(file);
+  menuBannerPreview.src = menuBannerPreview.dataset.objectUrl;
+  menuBannerPreview.hidden = false;
+  removeMenuBannerButton.hidden = false;
+  menuBannerInput.dataset.removeBanner = "false";
+});
+removeMenuBannerButton.addEventListener("click", () => {
+  const currentMenu = state.menus.find((item) => item.id === document.getElementById("menuRecordId").value);
+  menuBannerInput.value = "";
+  menuBannerInput.dataset.removeBanner = currentMenu && currentMenu.bannerUrl ? "true" : "false";
+  if (menuBannerPreview.dataset.objectUrl) {
+    URL.revokeObjectURL(menuBannerPreview.dataset.objectUrl);
+    delete menuBannerPreview.dataset.objectUrl;
+  }
+  menuBannerPreview.removeAttribute("src");
+  menuBannerPreview.hidden = true;
+  removeMenuBannerButton.hidden = true;
+});
 function openMenuModal(menu) {
+  resetCategoryIconEditorState();
   const form = document.getElementById("menuForm");
   form.reset();
   document.getElementById("menuRecordId").value = menu ? menu.id : "";
@@ -475,6 +518,8 @@ function openMenuModal(menu) {
   document.getElementById("saveMenuButton").textContent = menu ? "Save changes" : "Save menu & create QR";
   menuLogoInput.value = "";
   menuLogoInput.dataset.removeLogo = "false";
+  menuBannerInput.value = "";
+  menuBannerInput.dataset.removeBanner = "false";
   if (menuLogoPreview.dataset.objectUrl) {
     URL.revokeObjectURL(menuLogoPreview.dataset.objectUrl);
     delete menuLogoPreview.dataset.objectUrl;
@@ -487,6 +532,19 @@ function openMenuModal(menu) {
     menuLogoPreview.removeAttribute("src");
     menuLogoPreview.hidden = true;
     removeMenuLogoButton.hidden = true;
+  }
+  if (menuBannerPreview.dataset.objectUrl) {
+    URL.revokeObjectURL(menuBannerPreview.dataset.objectUrl);
+    delete menuBannerPreview.dataset.objectUrl;
+  }
+  if (menu && menu.bannerUrl) {
+    menuBannerPreview.src = menu.bannerUrl;
+    menuBannerPreview.hidden = false;
+    removeMenuBannerButton.hidden = false;
+  } else {
+    menuBannerPreview.removeAttribute("src");
+    menuBannerPreview.hidden = true;
+    removeMenuBannerButton.hidden = true;
   }
   const businessTypeId = menu && BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
   document.getElementById("menuBusinessType").value = businessTypeId;
@@ -506,7 +564,95 @@ function openMenuModal(menu) {
   } else {
     addMenuProductField();
   }
+  renderCategoryIconFields();
   menuModal.showModal();
+}
+
+function resetCategoryIconEditorState() {
+  categoryIconPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+  categoryIconPreviewUrls.clear();
+  categoryIconFiles.clear();
+  removedCategoryIcons.clear();
+}
+
+function renderCategoryIconFields() {
+  const container = document.getElementById("menuCategoryIconFields");
+  categoryIconPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+  categoryIconPreviewUrls.clear();
+  container.replaceChildren();
+
+  const categories = [...new Set(
+    [...document.querySelectorAll("#menuProductFields .product-category")]
+      .map((input) => input.value.trim())
+      .filter(Boolean)
+  )];
+  if (!categories.length) {
+    const empty = document.createElement("small");
+    empty.className = "category-icon-empty";
+    empty.textContent = "Add category names to products to upload their icons.";
+    container.appendChild(empty);
+    return;
+  }
+
+  const menuId = document.getElementById("menuRecordId").value;
+  const menu = state.menus.find((item) => item.id === menuId);
+  const savedIcons = menu && menu.categoryIcons && typeof menu.categoryIcons === "object"
+    ? menu.categoryIcons
+    : {};
+
+  categories.forEach((category) => {
+    const row = document.createElement("div");
+    row.className = "category-icon-row";
+    const label = document.createElement("div");
+    label.className = "category-icon-label";
+    const name = document.createElement("strong");
+    name.textContent = category;
+    const hint = document.createElement("small");
+    hint.textContent = "Optional category icon";
+    label.append(name, hint);
+
+    const preview = document.createElement("img");
+    preview.className = "category-icon-preview";
+    preview.alt = "";
+    const file = categoryIconFiles.get(category);
+    const savedIconUrl = typeof savedIcons[category] === "string" ? savedIcons[category] : "";
+    const previewUrl = file
+      ? URL.createObjectURL(file)
+      : removedCategoryIcons.has(category) ? "" : savedIconUrl;
+    if (file) categoryIconPreviewUrls.add(previewUrl);
+    if (previewUrl) {
+      preview.src = previewUrl;
+      preview.hidden = false;
+    } else {
+      preview.hidden = true;
+    }
+
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/jpeg,image/png,image/webp";
+    input.setAttribute("aria-label", `Upload icon for ${category}`);
+    input.addEventListener("change", () => {
+      const selectedFile = input.files && input.files[0];
+      if (!selectedFile) return;
+      categoryIconFiles.set(category, selectedFile);
+      removedCategoryIcons.delete(category);
+      renderCategoryIconFields();
+    });
+
+    const removeButton = document.createElement("button");
+    removeButton.className = "text-button danger-button";
+    removeButton.type = "button";
+    removeButton.textContent = "Remove icon";
+    removeButton.hidden = !previewUrl;
+    removeButton.addEventListener("click", () => {
+      categoryIconFiles.delete(category);
+      removedCategoryIcons.add(category);
+      renderCategoryIconFields();
+    });
+
+    row.append(label, preview, input, removeButton);
+    container.appendChild(row);
+  });
 }
 
 function addMenuProductField(product) {
@@ -539,6 +685,7 @@ function addMenuProductField(product) {
   category.placeholder = "Category (e.g. Starters)";
   category.setAttribute("aria-label", "Product category");
   category.value = product ? product.category || "" : "";
+  category.addEventListener("change", renderCategoryIconFields);
 
   const price = document.createElement("input");
   price.className = "product-price";
@@ -584,6 +731,7 @@ function addMenuProductField(product) {
   remove.addEventListener("click", () => {
     if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
     row.remove();
+    renderCategoryIconFields();
   });
 
   details.append(name, description, category, price);
@@ -603,6 +751,17 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
   const existing = state.menus.find((menu) => menu.id === id);
   const selectedDesignInput = document.querySelector('input[name="menuDesign"]:checked');
   const design = MENU_DESIGNS.find((item) => item.id === (selectedDesignInput && selectedDesignInput.value)) || MENU_DESIGNS[0];
+  const savedCategoryIcons = existing && existing.categoryIcons && typeof existing.categoryIcons === "object"
+    ? existing.categoryIcons
+    : {};
+  const categoryIcons = {};
+  [...new Set(rows.map((row) => row.querySelector(".product-category").value.trim()).filter(Boolean))]
+    .forEach((category) => {
+      const imageUrl = typeof savedCategoryIcons[category] === "string" ? savedCategoryIcons[category] : "";
+      const imageFile = categoryIconFiles.get(category) || null;
+      const remove = removedCategoryIcons.has(category);
+      if (imageUrl || imageFile || remove) categoryIcons[category] = { imageUrl, imageFile, remove };
+    });
   const menu = {
     id,
     name: document.getElementById("menuName").value.trim(),
@@ -610,9 +769,13 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
     logoUrl: existing && existing.logoUrl ? existing.logoUrl : "",
     logoFile: menuLogoInput.files && menuLogoInput.files[0] || null,
     removeLogo: menuLogoInput.dataset.removeLogo === "true",
+    bannerUrl: existing && existing.bannerUrl ? existing.bannerUrl : "",
+    bannerFile: menuBannerInput.files && menuBannerInput.files[0] || null,
+    removeBanner: menuBannerInput.dataset.removeBanner === "true",
     storeType: document.getElementById("menuBusinessType").value,
     designId: design.id,
     theme: design.familyId,
+    categoryIcons,
     products: rows.map((row) => ({
       id: row.dataset.productId || createId(),
       name: row.querySelector(".product-name").value.trim(),
@@ -665,6 +828,33 @@ async function saveMenu(menu) {
   }
   delete menu.logoFile;
   delete menu.removeLogo;
+  if (menu.bannerFile) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(menu.bannerFile.type)) {
+      throw new Error("Choose a JPG, PNG, or WebP banner");
+    }
+    if (menu.bannerFile.size > 10 * 1024 * 1024) throw new Error("Choose a banner smaller than 10 MB");
+    menu.bannerUrl = await compressImageAsDataUrl(menu.bannerFile);
+  } else if (menu.removeBanner) {
+    menu.bannerUrl = "";
+  }
+  delete menu.bannerFile;
+  delete menu.removeBanner;
+
+  const savedCategoryIcons = {};
+  for (const [category, icon] of Object.entries(menu.categoryIcons || {})) {
+    if (icon.imageFile) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(icon.imageFile.type)) {
+        throw new Error(`Choose a JPG, PNG, or WebP icon for ${category}`);
+      }
+      if (icon.imageFile.size > 10 * 1024 * 1024) {
+        throw new Error(`Choose a category icon smaller than 10 MB`);
+      }
+      savedCategoryIcons[category] = await compressImageAsDataUrl(icon.imageFile);
+    } else if (!icon.remove && icon.imageUrl) {
+      savedCategoryIcons[category] = icon.imageUrl;
+    }
+  }
+  menu.categoryIcons = savedCategoryIcons;
 
   menu.products = await Promise.all(menu.products.map(async (product) => {
     const { imageFile, ...savedProduct } = product;
@@ -677,9 +867,13 @@ async function saveMenu(menu) {
   }));
   const imageDataUrlLength = menu.products.reduce((sum, product) =>
     sum + (isMenuImageDataUrl(product.imageUrl) ? product.imageUrl.length : 0), 0);
-  const totalImageDataUrlLength = imageDataUrlLength + (isMenuImageDataUrl(menu.logoUrl) ? menu.logoUrl.length : 0);
+  const totalImageDataUrlLength = imageDataUrlLength
+    + (isMenuImageDataUrl(menu.logoUrl) ? menu.logoUrl.length : 0)
+    + (isMenuImageDataUrl(menu.bannerUrl) ? menu.bannerUrl.length : 0)
+    + Object.values(menu.categoryIcons).reduce((sum, imageUrl) =>
+      sum + (isMenuImageDataUrl(imageUrl) ? imageUrl.length : 0), 0);
   if (totalImageDataUrlLength > MAX_MENU_IMAGE_DATA_URL_LENGTH) {
-    throw new Error("Compressed photos and logo are too large together. Remove a photo or choose fewer images (350 KB total per menu).");
+    throw new Error("Compressed product photos, logo, banner, and category icons are too large together. Remove an image or choose fewer images (350 KB total per menu).");
   }
 
   let qrId = menu.qrId;
@@ -711,6 +905,8 @@ async function saveMenu(menu) {
       name: menu.name,
       whatsapp: menu.whatsapp,
       logoUrl: menu.logoUrl,
+      bannerUrl: menu.bannerUrl,
+      categoryIcons: menu.categoryIcons,
       storeType: menu.storeType,
       designId: menu.designId,
       theme: menu.theme,
@@ -823,6 +1019,7 @@ let activePublicMenu = null;
 document.getElementById("publicMenuLanguage").addEventListener("change", (event) => {
   const language = event.target.value;
   if (!Object.prototype.hasOwnProperty.call(PUBLIC_MENU_COPY, language)) return;
+  localStorage.setItem(publicMenuLanguageStorageKey, language);
   publicMenuLanguage = language;
   const screen = document.getElementById("publicMenuScreen");
   screen.lang = publicMenuLanguage;
@@ -891,6 +1088,20 @@ function renderPublicMenu(menu, preserveCart) {
   screen.style.setProperty("--menu-radius", design.radius);
   screen.style.setProperty("--menu-shadow", design.shadow);
   document.getElementById("publicMenuName").textContent = menu.name;
+  const bannerContainer = document.getElementById("publicMenuBanner");
+  const menuNameHeading = document.getElementById("publicMenuName");
+  menuNameHeading.classList.add("visually-hidden");
+  bannerContainer.replaceChildren();
+  if (menu.bannerUrl) {
+    const bannerImage = document.createElement("img");
+    bannerImage.src = menu.bannerUrl;
+    bannerImage.alt = copy.bannerAlt(menu.name);
+    bannerImage.fetchPriority = "high";
+    bannerContainer.appendChild(bannerImage);
+    bannerContainer.hidden = false;
+  } else {
+    bannerContainer.hidden = true;
+  }
   const logoContainer = document.getElementById("publicMenuLogo");
   logoContainer.replaceChildren();
   if (menu.logoUrl) {
@@ -905,6 +1116,9 @@ function renderPublicMenu(menu, preserveCart) {
 
   const products = Array.isArray(menu.products) ? menu.products : [];
   const productContainer = document.getElementById("publicMenuProducts");
+  const categoryNav = document.getElementById("publicMenuCategoryNav");
+  categoryNav.replaceChildren();
+  categoryNav.hidden = true;
   if (!products.length) {
     productContainer.innerHTML = `<div class="empty-state">${escapeHtml(copy.emptyMenu)}</div>`;
   } else {
@@ -914,35 +1128,64 @@ function renderPublicMenu(menu, preserveCart) {
       if (!categories.has(category)) categories.set(category, []);
       categories.get(category).push({ product, index });
     });
-    productContainer.innerHTML = [...categories.entries()].map(([category, items], categoryIndex) => `
-      <section class="menu-category">
-        <header class="menu-category-heading">
-          <span>${String(categoryIndex + 1).padStart(2, "0")}</span>
-          <h2>${escapeHtml(category)}</h2>
-        </header>
-        <div class="menu-category-grid">
-          ${items.map(({ product, index }) => {
-            const productName = String(product.name || "Product");
-            const visual = product.imageUrl
-              ? `<img class="menu-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(productName)}" loading="lazy">`
-              : `<span class="menu-product-placeholder">${escapeHtml(productName.charAt(0).toUpperCase())}</span>`;
-            return `
-              <article class="menu-product-card">
-                <div class="menu-product-media">${visual}</div>
-                <div class="menu-product-info">
-                  <h3>${escapeHtml(productName)}</h3>
-                  <p>${escapeHtml(product.description || "")}</p>
-                  <div class="menu-product-actions">
-                    <strong>${formatCurrency(product.price)}</strong>
-                    <button class="menu-add-button" type="button" data-public-add="${index}" aria-label="${escapeHtml(copy.addToOrder(productName))}"><span aria-hidden="true">＋</span></button>
+    const categoryIcons = menu.categoryIcons && typeof menu.categoryIcons === "object"
+      ? menu.categoryIcons
+      : {};
+    const getCategoryIcon = (category) =>
+      typeof categoryIcons[category] === "string" ? categoryIcons[category] : "";
+    categoryNav.setAttribute("aria-label", copy.categories);
+    categoryNav.innerHTML = [...categories.keys()].map((category, categoryIndex) => {
+      const iconUrl = getCategoryIcon(category);
+      const iconMarkup = iconUrl
+        ? `<img class="menu-category-chip-icon" src="${escapeHtml(iconUrl)}" alt="">`
+        : "";
+      return `
+        <button
+          class="menu-category-chip${categoryIndex === 0 ? " is-active" : ""}"
+          type="button"
+          data-category-target="${categoryIndex}"
+          aria-controls="public-menu-category-${categoryIndex}"
+          ${categoryIndex === 0 ? 'aria-current="location"' : ""}
+        >${iconMarkup}<span>${escapeHtml(category)}</span></button>
+      `;
+    }).join("");
+    categoryNav.hidden = false;
+    productContainer.innerHTML = [...categories.entries()].map(([category, items], categoryIndex) => {
+      const iconUrl = getCategoryIcon(category);
+      const iconMarkup = iconUrl
+        ? `<img class="menu-category-icon" src="${escapeHtml(iconUrl)}" alt="">`
+        : "";
+      return `
+        <section class="menu-category" id="public-menu-category-${categoryIndex}">
+          <header class="menu-category-heading">
+            <span>${String(categoryIndex + 1).padStart(2, "0")}</span>
+            ${iconMarkup}
+            <h2>${escapeHtml(category)}</h2>
+          </header>
+          <div class="menu-category-grid">
+            ${items.map(({ product, index }) => {
+              const productName = String(product.name || "Product");
+              const visual = product.imageUrl
+                ? `<img class="menu-product-image" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(productName)}" loading="lazy">`
+                : `<span class="menu-product-placeholder">${escapeHtml(productName.charAt(0).toUpperCase())}</span>`;
+              return `
+                <article class="menu-product-card">
+                  <div class="menu-product-media">${visual}</div>
+                  <div class="menu-product-info">
+                    <h3>${escapeHtml(productName)}</h3>
+                    <p>${escapeHtml(product.description || "")}</p>
+                    <div class="menu-product-actions">
+                      <strong>${formatCurrency(product.price)}</strong>
+                      <button class="menu-add-button" type="button" data-public-add="${index}" aria-label="${escapeHtml(copy.addToOrder(productName))}"><span aria-hidden="true">＋</span></button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            `;
-          }).join("")}
-        </div>
-      </section>
-    `).join("");
+                </article>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      `;
+    }).join("");
   }
   renderPublicCart(products);
 }
@@ -1007,6 +1250,23 @@ document.getElementById("publicMenuProducts").addEventListener("click", (event) 
   const index = Number(button.dataset.publicAdd);
   publicCart.set(index, (publicCart.get(index) || 0) + 1);
   renderPublicCart(activePublicMenu.products || []);
+});
+
+document.getElementById("publicMenuCategoryNav").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-category-target]");
+  if (!button) return;
+  const target = document.getElementById(`public-menu-category-${button.dataset.categoryTarget}`);
+  if (!target) return;
+  document.querySelectorAll("#publicMenuCategoryNav .menu-category-chip").forEach((chip) => {
+    const active = chip === button;
+    chip.classList.toggle("is-active", active);
+    if (active) chip.setAttribute("aria-current", "location");
+    else chip.removeAttribute("aria-current");
+  });
+  target.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    block: "start"
+  });
 });
 
 document.getElementById("publicCartItems").addEventListener("click", (event) => {
