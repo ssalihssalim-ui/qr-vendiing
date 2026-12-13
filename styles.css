@@ -410,7 +410,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .menu-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 18px; }
 .menu-card-heading h2 { margin: 0 0 5px; font-family: "Manrope", sans-serif; font-size: 18px; }
 .menu-card-heading small { color: var(--muted); font-size: 11px; }
-.menu-card-actions { display: flex; gap: 8px; }
+.menu-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .menu-card-content { display: grid; grid-template-columns: 1fr 120px; gap: 12px; padding: 16px; }
 .menu-card-products { display: grid; align-content: start; gap: 11px; }
 .menu-card-product { display: flex; justify-content: space-between; gap: 10px; color: #55596d; font-size: 12px; }

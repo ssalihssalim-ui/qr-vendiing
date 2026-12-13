@@ -76,7 +76,7 @@ const PUBLIC_MENU_COPY = {
     whatsappNotConfigured: "WhatsApp non configuré",
     whatsappNote: "WhatsApp s’ouvrira avec votre commande. Confirmez l’envoi dans WhatsApp ; aucun paiement n’est effectué ici.",
     emptyMenu: "Aucun produit dans ce menu pour le moment.",
-    unavailable: "Ce menu n’est pas disponible.",
+    unavailable: "Menu introuvable. Vérifiez le lien QR ou republiez-le depuis le tableau de bord.",
     addToOrder: (name) => `Ajouter ${name} à la commande`,
     removeOne: "Retirer un article",
     addOne: "Ajouter un article",
@@ -101,7 +101,7 @@ const PUBLIC_MENU_COPY = {
     whatsappNotConfigured: "WhatsApp not configured",
     whatsappNote: "WhatsApp will open with your order. Confirm sending in WhatsApp; no payment is processed here.",
     emptyMenu: "There are no products in this menu yet.",
-    unavailable: "This menu is unavailable.",
+    unavailable: "Menu not found. Check the QR link or republish it from the dashboard.",
     addToOrder: (name) => `Add ${name} to your order`,
     removeOne: "Remove one item",
     addOne: "Add one item",
@@ -126,7 +126,7 @@ const PUBLIC_MENU_COPY = {
     whatsappNotConfigured: "واتساب غير مُعد",
     whatsappNote: "سيُفتح واتساب مع طلبك. أكّد الإرسال في واتساب؛ لا تتم معالجة الدفع هنا.",
     emptyMenu: "لا توجد منتجات في هذه القائمة حالياً.",
-    unavailable: "القائمة غير متاحة.",
+    unavailable: "القائمة غير موجودة. تحقق من رابط QR أو أعد نشرها من لوحة التحكم.",
     addToOrder: (name) => `أضف ${name} إلى الطلب`,
     removeOne: "إزالة عنصر واحد",
     addOne: "إضافة عنصر واحد",
@@ -457,6 +457,7 @@ function renderMenus() {
       <div class="menu-card-heading">
         <div><p class="eyebrow">${escapeHtml(businessType.label)}</p><h2>${escapeHtml(menu.name)}</h2><small>${products.length} products</small></div>
         <div class="menu-card-actions">
+          <button class="text-button" type="button" data-republish-menu="${index}" title="Republish products, categories, logo and photos to the public QR page">Republish QR</button>
           <button class="text-button" type="button" data-edit-menu="${index}">Edit</button>
           <button class="text-button danger-button" type="button" data-delete-menu="${index}">Delete</button>
         </div>
@@ -906,14 +907,51 @@ document.getElementById("menusList").addEventListener("click", (event) => {
   const edit = event.target.closest("[data-edit-menu]");
   const remove = event.target.closest("[data-delete-menu]");
   const download = event.target.closest("[data-download-menu-qr]");
+  const republish = event.target.closest("[data-republish-menu]");
   if (edit) openMenuModal(state.menus[Number(edit.dataset.editMenu)]);
   else if (remove) deleteRecord("menus", state.menus[Number(remove.dataset.deleteMenu)].id);
+  else if (republish) republishMenu(state.menus[Number(republish.dataset.republishMenu)]);
   else if (download) {
     const menu = state.menus[Number(download.dataset.downloadMenu)];
     const record = state.qrs.find((qr) => qr.id === menu.qrId);
     if (record) downloadQrRecord(record);
   }
 });
+
+async function republishMenu(menu) {
+  if (!menu) return;
+  if (!demoMode && (!db || !currentUser)) {
+    showToast("Sign in before repairing this public menu");
+    return;
+  }
+  const categoryIcons = {};
+  Object.entries(menu.categoryIcons || {}).forEach(([category, icon]) => {
+    const imageUrl = typeof icon === "string" ? icon : icon && icon.imageUrl;
+    if (imageUrl) categoryIcons[category] = { imageUrl, imageFile: null, remove: false };
+  });
+  const menuToSave = {
+    ...menu,
+    nameAr: menu.nameAr || "",
+    categoryTranslations: menu.categoryTranslations && typeof menu.categoryTranslations === "object"
+      ? menu.categoryTranslations
+      : {},
+    logoUrl: menu.logoUrl || "",
+    bannerUrl: menu.bannerUrl || "",
+    categoryIcons,
+    products: (Array.isArray(menu.products) ? menu.products : []).map((product) => ({
+      ...product,
+      imageFile: null
+    })),
+    logoFile: null,
+    removeLogo: false
+  };
+  try {
+    await saveMenu(menuToSave);
+    showToast("Public menu and QR link repaired");
+  } catch (error) {
+    showToast(`Could not repair public menu: ${error.message}`);
+  }
+}
 
 async function saveMenu(menu) {
   const existing = state.menus.find((item) => item.id === menu.id);
@@ -964,16 +1002,16 @@ async function saveMenu(menu) {
     throw new Error("Compressed product photos, logo, and category icons are too large together. Remove an image or choose fewer images (350 KB total per menu).");
   }
 
-  let qrId = menu.qrId;
-  if (!qrId || !state.qrs.some((qr) => qr.id === qrId)) qrId = createId();
+  const existingQr = state.qrs.find((qr) => qr.id === menu.qrId);
+  const qrId = menu.qrId || createId();
   menu.qrId = qrId;
   const qrData = {
     id: qrId,
     name: `${menu.name} menu`,
     menuId: menu.id,
     configured: true,
-    url: menuDestinationUrl(menu.id),
-    createdAt: new Date().toISOString()
+    url: existingQr && existingQr.url ? existingQr.url : menuDestinationUrl(menu.id),
+    createdAt: existingQr && existingQr.createdAt ? existingQr.createdAt : new Date().toISOString()
   };
 
   if (demoMode) {
