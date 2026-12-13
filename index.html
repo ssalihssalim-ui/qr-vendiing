@@ -321,15 +321,6 @@
         <button id="removeMenuLogo" class="text-button danger-button" type="button" hidden>Remove logo</button>
         <small class="business-type-hint">Logo is automatically compressed; all menu images share a 350 KB total limit.</small>
       </div>
-      <div class="field menu-banner-field">
-        <span>Menu banner photo (optional)</span>
-        <div class="menu-banner-control">
-          <img id="menuBannerPreview" class="menu-banner-preview" alt="Menu banner preview" hidden>
-          <input id="menuBannerInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a menu banner photo">
-        </div>
-        <button id="removeMenuBanner" class="text-button danger-button" type="button" hidden>Remove banner</button>
-        <small class="business-type-hint">Displayed full-width above the menu. JPG, PNG or WebP; automatically compressed and included in the 350 KB total image limit.</small>
-      </div>
       <label class="field"><span>Type of business</span>
         <select id="menuBusinessType">
           <option value="snack">Snack / Fast food</option>
@@ -354,7 +345,7 @@
         </label>
       </fieldset>
       <small class="business-type-hint">Add the same category name to group products together.</small>
-      <div class="products-heading"><div><strong>Products</strong><small>Category · prices in DH · photos up to 120 KB each (350 KB total including logo, banner and icons)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
+      <div class="products-heading"><div><strong>Products</strong><small>Category · prices in DH · recommended photo size 1200 x 750 px; automatically compressed (120 KB per image, 350 KB total including logo and icons)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
       <div id="menuProductFields" class="menu-product-fields"></div>
       <div class="products-heading category-icons-heading"><div><strong>Category icons</strong><small>Upload one optional PNG, JPG or WebP icon per category (up to 120 KB each).</small></div></div>
       <div id="menuCategoryIconFields" class="category-icon-fields"></div>

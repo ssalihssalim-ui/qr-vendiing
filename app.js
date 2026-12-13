@@ -304,6 +304,7 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 });
 
 function showAuth() {
+  document.body.classList.remove("public-menu-active", "public-menu-dark");
   authScreen.classList.remove("hidden");
   appScreen.classList.add("hidden");
   authForm.reset();
@@ -311,6 +312,7 @@ function showAuth() {
 }
 
 function showApp() {
+  document.body.classList.remove("public-menu-active", "public-menu-dark");
   authScreen.classList.add("hidden");
   appScreen.classList.remove("hidden");
   const name = currentUser.displayName || currentUser.email || "Alex Morgan";
@@ -456,9 +458,6 @@ const menuModal = document.getElementById("menuModal");
 const menuLogoInput = document.getElementById("menuLogoInput");
 const menuLogoPreview = document.getElementById("menuLogoPreview");
 const removeMenuLogoButton = document.getElementById("removeMenuLogo");
-const menuBannerInput = document.getElementById("menuBannerInput");
-const menuBannerPreview = document.getElementById("menuBannerPreview");
-const removeMenuBannerButton = document.getElementById("removeMenuBanner");
 let categoryIconFiles = new Map();
 let removedCategoryIcons = new Set();
 let categoryIconPreviewUrls = new Set();
@@ -487,28 +486,6 @@ removeMenuLogoButton.addEventListener("click", () => {
   menuLogoPreview.hidden = true;
   removeMenuLogoButton.hidden = true;
 });
-menuBannerInput.addEventListener("change", () => {
-  const file = menuBannerInput.files && menuBannerInput.files[0];
-  if (!file) return;
-  if (menuBannerPreview.dataset.objectUrl) URL.revokeObjectURL(menuBannerPreview.dataset.objectUrl);
-  menuBannerPreview.dataset.objectUrl = URL.createObjectURL(file);
-  menuBannerPreview.src = menuBannerPreview.dataset.objectUrl;
-  menuBannerPreview.hidden = false;
-  removeMenuBannerButton.hidden = false;
-  menuBannerInput.dataset.removeBanner = "false";
-});
-removeMenuBannerButton.addEventListener("click", () => {
-  const currentMenu = state.menus.find((item) => item.id === document.getElementById("menuRecordId").value);
-  menuBannerInput.value = "";
-  menuBannerInput.dataset.removeBanner = currentMenu && currentMenu.bannerUrl ? "true" : "false";
-  if (menuBannerPreview.dataset.objectUrl) {
-    URL.revokeObjectURL(menuBannerPreview.dataset.objectUrl);
-    delete menuBannerPreview.dataset.objectUrl;
-  }
-  menuBannerPreview.removeAttribute("src");
-  menuBannerPreview.hidden = true;
-  removeMenuBannerButton.hidden = true;
-});
 function openMenuModal(menu) {
   resetCategoryIconEditorState();
   const form = document.getElementById("menuForm");
@@ -518,8 +495,6 @@ function openMenuModal(menu) {
   document.getElementById("saveMenuButton").textContent = menu ? "Save changes" : "Save menu & create QR";
   menuLogoInput.value = "";
   menuLogoInput.dataset.removeLogo = "false";
-  menuBannerInput.value = "";
-  menuBannerInput.dataset.removeBanner = "false";
   if (menuLogoPreview.dataset.objectUrl) {
     URL.revokeObjectURL(menuLogoPreview.dataset.objectUrl);
     delete menuLogoPreview.dataset.objectUrl;
@@ -532,19 +507,6 @@ function openMenuModal(menu) {
     menuLogoPreview.removeAttribute("src");
     menuLogoPreview.hidden = true;
     removeMenuLogoButton.hidden = true;
-  }
-  if (menuBannerPreview.dataset.objectUrl) {
-    URL.revokeObjectURL(menuBannerPreview.dataset.objectUrl);
-    delete menuBannerPreview.dataset.objectUrl;
-  }
-  if (menu && menu.bannerUrl) {
-    menuBannerPreview.src = menu.bannerUrl;
-    menuBannerPreview.hidden = false;
-    removeMenuBannerButton.hidden = false;
-  } else {
-    menuBannerPreview.removeAttribute("src");
-    menuBannerPreview.hidden = true;
-    removeMenuBannerButton.hidden = true;
   }
   const businessTypeId = menu && BUSINESS_TYPES[menu.storeType] ? menu.storeType : "restaurant";
   document.getElementById("menuBusinessType").value = businessTypeId;
@@ -591,6 +553,7 @@ function renderCategoryIconFields() {
     empty.className = "category-icon-empty";
     empty.textContent = "Add category names to products to upload their icons.";
     container.appendChild(empty);
+    refreshCategoryIconUploadButtons();
     return;
   }
 
@@ -653,6 +616,36 @@ function renderCategoryIconFields() {
     row.append(label, preview, input, removeButton);
     container.appendChild(row);
   });
+  refreshCategoryIconUploadButtons();
+}
+
+function refreshCategoryIconUploadButtons() {
+  const menuId = document.getElementById("menuRecordId").value;
+  const menu = state.menus.find((item) => item.id === menuId);
+  const savedIcons = menu && menu.categoryIcons && typeof menu.categoryIcons === "object"
+    ? menu.categoryIcons
+    : {};
+  const seenCategories = new Set();
+
+  document.querySelectorAll(".product-category-control").forEach((control) => {
+    const category = control.querySelector(".product-category").value.trim();
+    const button = control.querySelector(".product-category-icon-button");
+    const shared = control.querySelector(".product-category-icon-shared");
+    const hasIcon = categoryIconFiles.has(category)
+      || (!removedCategoryIcons.has(category) && typeof savedIcons[category] === "string" && !!savedIcons[category]);
+    const isDuplicate = !!category && seenCategories.has(category);
+    if (category) seenCategories.add(category);
+
+    button.disabled = !category;
+    button.hidden = isDuplicate;
+    button.textContent = hasIcon ? "Change icon" : "Upload icon";
+    button.title = category ? `Upload an icon for ${category}` : "Enter a category name first";
+    button.setAttribute("aria-label", category ? `Upload icon for ${category}` : "Enter a category name before uploading an icon");
+    shared.hidden = !isDuplicate;
+    shared.textContent = hasIcon
+      ? "Uses the same category icon"
+      : "Upload the icon once in the first matching category field";
+  });
 }
 
 function addMenuProductField(product) {
@@ -685,6 +678,37 @@ function addMenuProductField(product) {
   category.placeholder = "Category (e.g. Starters)";
   category.setAttribute("aria-label", "Product category");
   category.value = product ? product.category || "" : "";
+  const categoryControl = document.createElement("div");
+  categoryControl.className = "product-category-control";
+  const categoryIconButton = document.createElement("button");
+  categoryIconButton.className = "product-category-icon-button";
+  categoryIconButton.type = "button";
+  const sharedCategoryIcon = document.createElement("small");
+  sharedCategoryIcon.className = "product-category-icon-shared";
+  sharedCategoryIcon.hidden = true;
+  const categoryIconInput = document.createElement("input");
+  categoryIconInput.className = "product-category-icon-input";
+  categoryIconInput.type = "file";
+  categoryIconInput.accept = "image/jpeg,image/png,image/webp";
+  categoryIconInput.setAttribute("aria-label", "Upload category icon");
+  categoryIconButton.addEventListener("click", () => categoryIconInput.click());
+  categoryIconInput.addEventListener("change", () => {
+    const selectedFile = categoryIconInput.files && categoryIconInput.files[0];
+    if (!selectedFile) return;
+    const categoryName = category.value.trim();
+    if (!categoryName) {
+      showToast("Enter a category name before uploading an icon");
+      categoryIconInput.value = "";
+      return;
+    }
+    categoryIconFiles.set(categoryName, selectedFile);
+    removedCategoryIcons.delete(categoryName);
+    categoryIconInput.value = "";
+    refreshCategoryIconUploadButtons();
+    renderCategoryIconFields();
+  });
+  categoryControl.append(category, categoryIconButton, sharedCategoryIcon, categoryIconInput);
+  category.addEventListener("input", refreshCategoryIconUploadButtons);
   category.addEventListener("change", renderCategoryIconFields);
 
   const price = document.createElement("input");
@@ -734,10 +758,11 @@ function addMenuProductField(product) {
     renderCategoryIconFields();
   });
 
-  details.append(name, description, category, price);
+  details.append(name, description, categoryControl, price);
   details.append(photo);
   row.append(details, remove);
   document.getElementById("menuProductFields").appendChild(row);
+  refreshCategoryIconUploadButtons();
 }
 
 document.getElementById("menuForm").addEventListener("submit", async (event) => {
@@ -770,8 +795,6 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
     logoFile: menuLogoInput.files && menuLogoInput.files[0] || null,
     removeLogo: menuLogoInput.dataset.removeLogo === "true",
     bannerUrl: existing && existing.bannerUrl ? existing.bannerUrl : "",
-    bannerFile: menuBannerInput.files && menuBannerInput.files[0] || null,
-    removeBanner: menuBannerInput.dataset.removeBanner === "true",
     storeType: document.getElementById("menuBusinessType").value,
     designId: design.id,
     theme: design.familyId,
@@ -828,17 +851,6 @@ async function saveMenu(menu) {
   }
   delete menu.logoFile;
   delete menu.removeLogo;
-  if (menu.bannerFile) {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(menu.bannerFile.type)) {
-      throw new Error("Choose a JPG, PNG, or WebP banner");
-    }
-    if (menu.bannerFile.size > 10 * 1024 * 1024) throw new Error("Choose a banner smaller than 10 MB");
-    menu.bannerUrl = await compressImageAsDataUrl(menu.bannerFile);
-  } else if (menu.removeBanner) {
-    menu.bannerUrl = "";
-  }
-  delete menu.bannerFile;
-  delete menu.removeBanner;
 
   const savedCategoryIcons = {};
   for (const [category, icon] of Object.entries(menu.categoryIcons || {})) {
@@ -869,11 +881,10 @@ async function saveMenu(menu) {
     sum + (isMenuImageDataUrl(product.imageUrl) ? product.imageUrl.length : 0), 0);
   const totalImageDataUrlLength = imageDataUrlLength
     + (isMenuImageDataUrl(menu.logoUrl) ? menu.logoUrl.length : 0)
-    + (isMenuImageDataUrl(menu.bannerUrl) ? menu.bannerUrl.length : 0)
     + Object.values(menu.categoryIcons).reduce((sum, imageUrl) =>
       sum + (isMenuImageDataUrl(imageUrl) ? imageUrl.length : 0), 0);
   if (totalImageDataUrlLength > MAX_MENU_IMAGE_DATA_URL_LENGTH) {
-    throw new Error("Compressed product photos, logo, banner, and category icons are too large together. Remove an image or choose fewer images (350 KB total per menu).");
+    throw new Error("Compressed product photos, logo, and category icons are too large together. Remove an image or choose fewer images (350 KB total per menu).");
   }
 
   let qrId = menu.qrId;
@@ -1048,6 +1059,7 @@ async function handlePublicMenu(menuId) {
 
   authScreen.classList.add("hidden");
   appScreen.classList.add("hidden");
+  document.body.classList.add("public-menu-active");
   document.getElementById("publicMenuScreen").classList.remove("hidden");
   if (!menu) {
     activePublicMenu = null;
@@ -1073,6 +1085,7 @@ function renderPublicMenu(menu, preserveCart) {
   document.getElementById("publicMenuLanguageLabel").textContent = copy.language;
   document.getElementById("publicMenuLanguage").setAttribute("aria-label", copy.language);
   const design = MENU_DESIGNS.find((item) => item.id === menu.designId) || MENU_DESIGNS[0];
+  document.body.classList.toggle("public-menu-dark", design.familyId === "noir-red");
   [...screen.classList].filter((className) =>
     className.startsWith("design-") || className.startsWith("store-")
   ).forEach((className) => screen.classList.remove(className));
