@@ -255,6 +255,89 @@ async function loadCloudData() {
   state.menus = menusSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 }
 
+function menuPublicationSignature(menu) {
+  const categoryIcons = menu.categoryIcons && typeof menu.categoryIcons === "object"
+    ? menu.categoryIcons
+    : {};
+  const categoryTranslations = menu.categoryTranslations && typeof menu.categoryTranslations === "object"
+    ? menu.categoryTranslations
+    : {};
+  const products = Array.isArray(menu.products) ? menu.products : [];
+  return JSON.stringify({
+    name: menu.name || "",
+    nameAr: menu.nameAr || "",
+    whatsapp: menu.whatsapp || "",
+    logoUrl: menu.logoUrl || "",
+    bannerUrl: menu.bannerUrl || "",
+    categoryIcons: Object.keys(categoryIcons).sort().map((category) => {
+      const icon = categoryIcons[category];
+      return [category, typeof icon === "string" ? icon : icon && icon.imageUrl || ""];
+    }),
+    categoryTranslations: Object.keys(categoryTranslations).sort().map((category) =>
+      [category, categoryTranslations[category] || ""]
+    ),
+    storeType: menu.storeType || "",
+    designId: menu.designId || "",
+    theme: menu.theme || "",
+    qrId: menu.qrId || "",
+    products: products.map((product) => ({
+      id: product.id || "",
+      name: product.name || "",
+      nameAr: product.nameAr || "",
+      description: product.description || "",
+      descriptionAr: product.descriptionAr || "",
+      category: product.category || "",
+      price: Number(product.price || 0),
+      imageUrl: product.imageUrl || "",
+      imagePath: product.imagePath || ""
+    }))
+  });
+}
+
+function qrPublicationSignature(qr) {
+  return JSON.stringify({
+    name: qr.name || "",
+    menuId: qr.menuId || "",
+    configured: !!qr.configured,
+    url: qr.url || ""
+  });
+}
+
+async function syncPublicRecords() {
+  if (!db || !currentUser) return 0;
+  const [publicMenuSnapshots, publicQrSnapshots] = await Promise.all([
+    Promise.all(state.menus.map((menu) => db.collection("publicMenus").doc(menu.id).get())),
+    Promise.all(state.qrs.map((qr) => db.collection("qrCodes").doc(qr.id).get()))
+  ]);
+  const writes = [];
+  state.menus.forEach((menu, index) => {
+    const snapshot = publicMenuSnapshots[index];
+    if (snapshot.exists && menuPublicationSignature(menu) === menuPublicationSignature(snapshot.data())) return;
+    const { id, ...menuData } = menu;
+    writes.push({
+      reference: db.collection("publicMenus").doc(id),
+      data: { ...menuData, ownerUid: currentUser.uid }
+    });
+  });
+  state.qrs.forEach((qr, index) => {
+    const snapshot = publicQrSnapshots[index];
+    if (snapshot.exists && qrPublicationSignature(qr) === qrPublicationSignature(snapshot.data())) return;
+    const { id, ...qrData } = qr;
+    writes.push({
+      reference: db.collection("qrCodes").doc(id),
+      data: { ...qrData, ownerUid: currentUser.uid }
+    });
+  });
+  for (let offset = 0; offset < writes.length; offset += 400) {
+    const batch = db.batch();
+    writes.slice(offset, offset + 400).forEach(({ reference, data }) => {
+      batch.set(reference, data, { merge: true });
+    });
+    await batch.commit();
+  }
+  return writes.length;
+}
+
 switchAuth.addEventListener("click", () => {
   isRegisterMode = !isRegisterMode;
   authError.textContent = "";
@@ -347,6 +430,13 @@ function showApp() {
   document.getElementById("profileAvatar").textContent = initials(name);
   renderAll();
   handleQrScan();
+  if (!demoMode && db && currentUser) {
+    syncPublicRecords()
+      .then((count) => {
+        if (count) showToast("Menu and QR publication synchronized");
+      })
+      .catch((error) => showToast(`Could not restore public menus: ${error.message}`));
+  }
 }
 
 document.querySelectorAll(".nav-item[data-page]").forEach((button) => {
@@ -1004,13 +1094,14 @@ async function saveMenu(menu) {
 
   const existingQr = state.qrs.find((qr) => qr.id === menu.qrId);
   const qrId = menu.qrId || createId();
+  const existingQrUrl = existingQr && existingQr.url;
   menu.qrId = qrId;
   const qrData = {
     id: qrId,
     name: `${menu.name} menu`,
     menuId: menu.id,
     configured: true,
-    url: existingQr && existingQr.url ? existingQr.url : menuDestinationUrl(menu.id),
+    url: existingQrUrl && !isLocalAppUrl(existingQrUrl) ? existingQrUrl : menuDestinationUrl(menu.id),
     createdAt: existingQr && existingQr.createdAt ? existingQr.createdAt : new Date().toISOString()
   };
 
@@ -1133,6 +1224,11 @@ function menuDestinationUrl(menuId) {
   url.hash = "";
   url.searchParams.set("menu", menuId);
   return url.toString();
+}
+
+function isLocalAppUrl(value) {
+  const hostname = new URL(value).hostname;
+  return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
 function normalizeWhatsAppPhone(value) {
