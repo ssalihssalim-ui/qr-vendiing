@@ -2148,10 +2148,11 @@ tbody tr:last-child td { border-bottom: 0; }
 #publicMenuScreen .public-menu-logo {
   width: min(250px, 72vw);
   height: 82px;
+  display: block;
   margin-bottom: 12px;
   border: 1px solid var(--menu-line);
   border-radius: 18px;
-  padding: 8px 14px;
+  padding: 0;
   background: #fff;
   box-shadow: 0 8px 22px rgba(20,18,15,.07);
 }
@@ -2160,11 +2161,9 @@ tbody tr:last-child td { border-bottom: 0; }
   background: transparent;
   box-shadow: none;
 }
-#publicMenuScreen.design-wood-orange .public-menu-logo img {
-  mix-blend-mode: multiply;
-}
 #publicMenuScreen .public-menu-logo img {
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 #publicMenuScreen #publicMenuName {
   font-family: "Outfit", "DM Sans", sans-serif;
