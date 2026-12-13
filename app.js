@@ -18,7 +18,7 @@ let db = null;
 let currentUser = null;
 let demoMode = false;
 const MAX_PRODUCT_IMAGE_DATA_URL_LENGTH = 120 * 1024;
-const MAX_MENU_IMAGE_DATA_URL_LENGTH = 350 * 1024;
+const MAX_CATEGORY_ICON_DATA_URL_LENGTH = 48 * 1024;
 const MAX_MENU_DOCUMENT_JSON_BYTES = 650 * 1024;
 const MENU_DESIGNS = [
   {
@@ -206,13 +206,23 @@ function initializeFirebase() {
 
   auth.onAuthStateChanged(async (user) => {
     if (menuId) {
-      await handlePublicMenu(menuId);
+      try {
+        await handlePublicMenu(menuId);
+      } catch (error) {
+        showToast(`Could not load menu: ${error.message}`);
+      }
       return;
     }
     if (user) {
       currentUser = user;
-      await loadCloudData();
-      showApp();
+      try {
+        await loadCloudData();
+        showApp();
+      } catch (error) {
+        currentUser = null;
+        showAuth();
+        authError.textContent = `Could not load your workspace: ${error.message}`;
+      }
     } else {
       currentUser = null;
       showAuth();
@@ -1069,7 +1079,11 @@ async function saveMenu(menu) {
       if (icon.imageFile.size > 10 * 1024 * 1024) {
         throw new Error(`Choose a category icon smaller than 10 MB`);
       }
-      savedCategoryIcons[category] = await compressImageAsDataUrl(icon.imageFile);
+      savedCategoryIcons[category] = await compressImageAsDataUrl(
+        icon.imageFile,
+        MAX_CATEGORY_ICON_DATA_URL_LENGTH,
+        512
+      );
     } else if (!icon.remove && icon.imageUrl) {
       savedCategoryIcons[category] = icon.imageUrl;
     }
@@ -1085,16 +1099,6 @@ async function saveMenu(menu) {
     if (imageFile.size > 10 * 1024 * 1024) throw new Error("Choose a photo smaller than 10 MB");
     return { ...savedProduct, imageUrl: await compressImageAsDataUrl(imageFile), imagePath: "" };
   }));
-  const imageDataUrlLength = menu.products.reduce((sum, product) =>
-    sum + (isMenuImageDataUrl(product.imageUrl) ? product.imageUrl.length : 0), 0);
-  const totalImageDataUrlLength = imageDataUrlLength
-    + (isMenuImageDataUrl(menu.logoUrl) ? menu.logoUrl.length : 0)
-    + Object.values(menu.categoryIcons).reduce((sum, imageUrl) =>
-      sum + (isMenuImageDataUrl(imageUrl) ? imageUrl.length : 0), 0);
-  if (totalImageDataUrlLength > MAX_MENU_IMAGE_DATA_URL_LENGTH) {
-    throw new Error("Compressed product photos, logo, and category icons are too large together. Remove an image or choose fewer images (350 KB total per menu).");
-  }
-
   const existingQr = state.qrs.find((qr) => qr.id === menu.qrId);
   const qrId = menu.qrId || createId();
   const existingQrUrl = existingQr && existingQr.url;
@@ -1172,7 +1176,11 @@ function readFileAsDataUrl(file) {
   });
 }
 
-async function compressImageAsDataUrl(file) {
+async function compressImageAsDataUrl(
+  file,
+  maxDataUrlLength = MAX_PRODUCT_IMAGE_DATA_URL_LENGTH,
+  maxImageDimension = 1280
+) {
   const image = await new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const element = new Image();
@@ -1187,7 +1195,7 @@ async function compressImageAsDataUrl(file) {
     element.src = objectUrl;
   });
 
-  let maxDimension = 1280;
+  let maxDimension = maxImageDimension;
   let quality = 0.76;
   for (let attempt = 0; attempt < 7; attempt += 1) {
     const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
@@ -1203,16 +1211,12 @@ async function compressImageAsDataUrl(file) {
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
     if (blob) {
       const dataUrl = await readFileAsDataUrl(blob);
-      if (dataUrl.length <= MAX_PRODUCT_IMAGE_DATA_URL_LENGTH) return dataUrl;
+      if (dataUrl.length <= maxDataUrlLength) return dataUrl;
     }
     maxDimension = Math.round(maxDimension * 0.82);
     quality = Math.max(0.42, quality - 0.05);
   }
   throw new Error("This photo could not be compressed enough. Choose a smaller or simpler photo.");
-}
-
-function isMenuImageDataUrl(dataUrl) {
-  return typeof dataUrl === "string" && dataUrl.startsWith("data:image/");
 }
 
 function createId() {
@@ -1649,25 +1653,43 @@ document.getElementById("saleForm").addEventListener("submit", async (event) => 
 document.getElementById("setupForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const qrId = document.getElementById("setupQrId").value;
-  const destination = normalizeDestination(document.getElementById("setupUrl").value.trim());
+  const destinationValue = document.getElementById("setupUrl").value.trim();
+  let destination;
+  try {
+    destination = new URL(normalizeDestination(destinationValue)).toString();
+  } catch {
+    showToast("Enter a valid destination link");
+    return;
+  }
 
-  if (demoMode) {
-    const record = state.qrs.find((item) => item.id === qrId);
-    if (!record) return;
-    record.configured = true;
-    record.url = destination;
-    saveDemoData();
-  } else if (db && currentUser) {
-    const update = {
-      configured: true,
-      url: destination,
-      configuredAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    await Promise.all([
-      db.collection("users").doc(currentUser.uid).collection("qrs").doc(qrId).update(update),
-      db.collection("qrCodes").doc(qrId).update(update)
-    ]);
-    await loadCloudData();
+  const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    if (demoMode) {
+      const record = state.qrs.find((item) => item.id === qrId);
+      if (!record) throw new Error("QR code not found.");
+      record.configured = true;
+      record.url = destination;
+      saveDemoData();
+    } else if (db && currentUser) {
+      const update = {
+        configured: true,
+        url: destination,
+        configuredAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      await Promise.all([
+        db.collection("users").doc(currentUser.uid).collection("qrs").doc(qrId).update(update),
+        db.collection("qrCodes").doc(qrId).update(update)
+      ]);
+      await loadCloudData();
+    } else {
+      throw new Error("Sign in before configuring this QR code.");
+    }
+  } catch (error) {
+    showToast(`Could not configure QR code: ${error.message}`);
+    return;
+  } finally {
+    submitButton.disabled = false;
   }
 
   document.getElementById("setupModal").close();
@@ -1788,29 +1810,39 @@ document.getElementById("generateQr").addEventListener("click", async () => {
     return;
   }
 
-  const record = { id: String(Date.now()), name, configured: false, url: "", createdAt: new Date().toISOString() };
-  if (demoMode) {
-    state.qrs.unshift(record);
-    saveDemoData();
-  } else if (db && currentUser) {
-    const docRef = db.collection("users").doc(currentUser.uid).collection("qrs").doc(record.id);
-    const qrData = {
-      name,
-      configured: false,
-      url: "",
-      ownerUid: currentUser.uid,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    await Promise.all([
-      docRef.set(qrData),
-      db.collection("qrCodes").doc(record.id).set(qrData)
-    ]);
-    await loadCloudData();
-  }
+  const record = { id: createId(), name, configured: false, url: "", createdAt: new Date().toISOString() };
+  const button = document.getElementById("generateQr");
+  button.disabled = true;
+  try {
+    if (demoMode) {
+      state.qrs.unshift(record);
+      saveDemoData();
+    } else if (db && currentUser) {
+      const docRef = db.collection("users").doc(currentUser.uid).collection("qrs").doc(record.id);
+      const qrData = {
+        name,
+        configured: false,
+        url: "",
+        ownerUid: currentUser.uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      await Promise.all([
+        docRef.set(qrData),
+        db.collection("qrCodes").doc(record.id).set(qrData)
+      ]);
+      await loadCloudData();
+    } else {
+      throw new Error("Sign in before creating a QR code.");
+    }
 
-  renderQrOutput(record);
-  renderAll();
-  showToast("QR code ready for printing");
+    renderQrOutput(record);
+    renderAll();
+    showToast("QR code ready for printing");
+  } catch (error) {
+    showToast(`Could not create QR code: ${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 function qrLandingUrl(record) {
@@ -1826,20 +1858,27 @@ async function handlePublicQrScan() {
   if (!qrId) return;
 
   let record = null;
-  if (demoMode) {
-    record = state.qrs.find((item) => item.id === qrId);
-  } else if (db) {
-    const snapshot = await db.collection("qrCodes").doc(qrId).get();
-    if (snapshot.exists) record = snapshot.data();
+  try {
+    if (demoMode) {
+      record = state.qrs.find((item) => item.id === qrId);
+    } else if (db) {
+      const snapshot = await db.collection("qrCodes").doc(qrId).get();
+      if (snapshot.exists) record = snapshot.data();
+    }
+  } catch (error) {
+    showToast(`Could not load QR code: ${error.message}`);
+    return;
   }
 
   if (!record) {
     showToast("This QR code was not found");
     return;
   }
-  if (record.configured && record.url) {
-    window.location.replace(normalizeDestination(record.url));
+  if (!record.configured || !record.url) {
+    showToast("Sign in to configure this QR code");
+    return;
   }
+  window.location.replace(normalizeDestination(record.url));
 }
 
 function handleQrScan() {

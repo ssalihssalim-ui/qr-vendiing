@@ -320,7 +320,7 @@
           <input id="menuLogoInput" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a shop logo">
         </div>
         <button id="removeMenuLogo" class="text-button danger-button" type="button" hidden>Remove logo</button>
-        <small class="business-type-hint">Logo is automatically compressed; all menu images share a 350 KB total limit.</small>
+        <small class="business-type-hint">The logo is compressed to 120 KB max; category icons to 48 KB max. Menu data is limited to 650 KB total.</small>
       </div>
       <label class="field"><span>Type of business</span>
         <select id="menuBusinessType">
@@ -346,9 +346,9 @@
         </label>
       </fieldset>
       <small class="business-type-hint">Add the same category name to group products together.</small>
-      <div class="products-heading"><div><strong>Products</strong><small>Category · prices in DH · recommended photo size 1200 x 750 px; automatically compressed (120 KB per image, 350 KB total including logo and icons)</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
+      <div class="products-heading"><div><strong>Products</strong><small>Category · prices in DH · recommended photo size 1200 x 750 px; product photos are compressed to 120 KB max each; 650 KB max menu data</small></div><button id="addProductButton" class="text-button" type="button">＋ Add product</button></div>
       <div id="menuProductFields" class="menu-product-fields"></div>
-      <div class="products-heading category-icons-heading"><div><strong>Category icons and Arabic names</strong><small>Add an optional Arabic name and one PNG, JPG or WebP icon per category (up to 120 KB each).</small></div></div>
+      <div class="products-heading category-icons-heading"><div><strong>Category icons and Arabic names</strong><small>Add an optional Arabic name and one PNG, JPG or WebP icon per category; icons are compressed to 48 KB max each.</small></div></div>
       <div id="menuCategoryIconFields" class="category-icon-fields"></div>
       <button id="saveMenuButton" class="primary-button" type="submit">Save menu & create QR</button>
     </form>
