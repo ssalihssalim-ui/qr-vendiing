@@ -64,6 +64,7 @@ const PUBLIC_MENU_COPY = {
   fr: {
     language: "Langue",
     categories: "Catégories",
+    allCategories: "Tout",
     viewCart: "Voir le panier",
     cartTitle: "Votre commande",
     cartSubtitle: "Vérifiez vos articles",
@@ -89,6 +90,7 @@ const PUBLIC_MENU_COPY = {
   en: {
     language: "Language",
     categories: "Categories",
+    allCategories: "All",
     viewCart: "View order",
     cartTitle: "Your order",
     cartSubtitle: "Review your items",
@@ -114,6 +116,7 @@ const PUBLIC_MENU_COPY = {
   ar: {
     language: "اللغة",
     categories: "الفئات",
+    allCategories: "الكل",
     viewCart: "عرض الطلب",
     cartTitle: "طلبك",
     cartSubtitle: "راجع المنتجات",
@@ -1364,7 +1367,16 @@ function renderPublicMenu(menu, preserveCart) {
     const getCategoryIcon = (category) =>
       typeof categoryIcons[category] === "string" ? categoryIcons[category] : "";
     categoryNav.setAttribute("aria-label", copy.categories);
-    categoryNav.innerHTML = [...categories.keys()].map((category, categoryIndex) => {
+    categoryNav.innerHTML = `
+      <button
+        class="menu-category-chip menu-category-chip-all is-active"
+        type="button"
+        data-category-target="all"
+        aria-controls="publicMenuProducts"
+        aria-current="location"
+        aria-pressed="true"
+      ><span>${escapeHtml(copy.allCategories)}</span></button>
+    ` + [...categories.keys()].map((category, categoryIndex) => {
       const iconUrl = getCategoryIcon(category);
       const categoryName = getLocalizedCategoryName(category, menu);
       const iconMarkup = iconUrl
@@ -1376,6 +1388,7 @@ function renderPublicMenu(menu, preserveCart) {
           type="button"
           data-category-target="${categoryIndex}"
           aria-controls="public-menu-category-${categoryIndex}"
+          aria-pressed="false"
         >${iconMarkup}<span>${escapeHtml(categoryName)}</span></button>
       `;
     }).join("");
@@ -1490,8 +1503,11 @@ document.getElementById("publicMenuProducts").addEventListener("click", (event) 
 document.getElementById("publicMenuCategoryNav").addEventListener("click", (event) => {
   const button = event.target.closest("[data-category-target]");
   if (!button) return;
-  const target = document.getElementById(`public-menu-category-${button.dataset.categoryTarget}`);
-  if (!target) return;
+  const isAllCategories = button.dataset.categoryTarget === "all";
+  const target = isAllCategories
+    ? null
+    : document.getElementById(`public-menu-category-${button.dataset.categoryTarget}`);
+  if (!isAllCategories && !target) return;
   document.querySelectorAll("#publicMenuCategoryNav .menu-category-chip").forEach((chip) => {
     const active = chip === button;
     chip.classList.toggle("is-active", active);
@@ -1499,10 +1515,12 @@ document.getElementById("publicMenuCategoryNav").addEventListener("click", (even
     if (active) chip.setAttribute("aria-current", "location");
     else chip.removeAttribute("aria-current");
   });
-  document.querySelectorAll("#publicMenuProducts > .menu-category").forEach((category) => {
-    category.hidden = category !== target;
+  const categories = document.querySelectorAll("#publicMenuProducts > .menu-category");
+  categories.forEach((category) => {
+    category.hidden = !isAllCategories && category !== target;
   });
-  target.scrollIntoView({
+  const scrollTarget = isAllCategories ? categories[0] : target;
+  scrollTarget.scrollIntoView({
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     block: "start"
   });
