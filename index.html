@@ -312,7 +312,8 @@
       <input id="menuRecordId" type="hidden">
       <label class="field"><span>Menu name</span><input id="menuName" type="text" required placeholder="Restaurant menu"></label>
       <label class="field"><span>Menu name in Arabic (optional)</span><input id="menuNameAr" type="text" lang="ar" dir="rtl" placeholder="اسم القائمة بالعربية"></label>
-      <label class="field"><span>Business WhatsApp (international format)</span><input id="menuWhatsApp" type="tel" required placeholder="+212 6 00 00 00 00"></label>
+      <label class="field"><span>Business WhatsApp (international format)</span><input id="menuWhatsApp" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+212 6 00 00 00 00"></label>
+      <small class="business-type-hint">Include your country code, for example +212 6 00 00 00 00.</small>
       <div class="field menu-logo-field">
         <span>Shop logo (optional)</span>
         <div class="menu-logo-control">

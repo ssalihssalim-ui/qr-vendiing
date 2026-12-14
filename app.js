@@ -65,6 +65,7 @@ const PUBLIC_MENU_COPY = {
     language: "Langue",
     categories: "Catégories",
     allCategories: "Tout",
+    configurationError: "Ce menu est temporairement indisponible. Vérifiez la configuration du site et de Firebase.",
     viewCart: "Voir le panier",
     cartTitle: "Votre commande",
     cartSubtitle: "Vérifiez vos articles",
@@ -91,6 +92,7 @@ const PUBLIC_MENU_COPY = {
     language: "Language",
     categories: "Categories",
     allCategories: "All",
+    configurationError: "This menu is temporarily unavailable. Check the site and Firebase configuration.",
     viewCart: "View order",
     cartTitle: "Your order",
     cartSubtitle: "Review your items",
@@ -117,6 +119,7 @@ const PUBLIC_MENU_COPY = {
     language: "اللغة",
     categories: "الفئات",
     allCategories: "الكل",
+    configurationError: "القائمة غير متاحة مؤقتاً. تحقق من إعدادات الموقع وFirebase.",
     viewCart: "عرض الطلب",
     cartTitle: "طلبك",
     cartSubtitle: "راجع المنتجات",
@@ -187,48 +190,117 @@ const state = {
 };
 
 function firebaseConfigured() {
-  return window.firebaseConfig && window.firebaseConfig.apiKey && window.firebaseConfig.projectId;
+  return Boolean(
+    window.firebaseConfig
+    && typeof window.firebaseConfig.apiKey === "string"
+    && window.firebaseConfig.apiKey.trim()
+    && typeof window.firebaseConfig.projectId === "string"
+    && window.firebaseConfig.projectId.trim()
+  );
+}
+
+function showPublicMenuFailure(message) {
+  activePublicMenu = null;
+  publicCart.clear();
+  authScreen.classList.add("hidden");
+  appScreen.classList.add("hidden");
+  document.body.classList.add("public-menu-active");
+  document.body.classList.remove("public-menu-dark");
+  document.getElementById("publicMenuScreen").classList.remove("hidden");
+  document.getElementById("publicMenuName").textContent = message;
+  document.getElementById("publicMenuProducts").innerHTML =
+    `<div class="empty-state">${escapeHtml(message)}</div>`;
+  renderPublicCart([]);
+}
+
+function showStartupFailure(message) {
+  const menuId = new URL(window.location.href).searchParams.get("menu");
+  if (menuId) {
+    showPublicMenuFailure(getPublicMenuCopy().configurationError);
+    return;
+  }
+  showAuth();
+  authSubmit.disabled = true;
+  switchAuth.disabled = true;
+  authError.textContent = message;
 }
 
 function initializeFirebase() {
-  const menuId = new URL(window.location.href).searchParams.get("menu");
-  if (!firebaseConfigured()) {
-    demoMode = true;
-    loadDemoData();
-    if (menuId) handlePublicMenu(menuId);
-    else handlePublicQrScan();
+  const params = new URL(window.location.href).searchParams;
+  const menuId = params.get("menu");
+  const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  if (params.get("demo") === "1" && isLocalHost) {
+    try {
+      demoMode = true;
+      loadDemoData();
+      if (menuId) {
+        handlePublicMenu(menuId).catch((error) => {
+          showPublicMenuFailure(getPublicMenuCopy().configurationError);
+          showToast(`Could not load menu: ${error.message}`);
+        });
+      } else {
+        showAuth();
+        handlePublicQrScan();
+      }
+    } catch (error) {
+      showStartupFailure(`Could not start local demo: ${error.message}`);
+    }
     return;
   }
 
-  firebase.initializeApp(window.firebaseConfig);
-  auth = firebase.auth();
-  db = firebase.firestore();
+  if (!firebaseConfigured()) {
+    showStartupFailure("Firebase is not configured. Check firebase-config.js before deploying this site.");
+    return;
+  }
 
-  auth.onAuthStateChanged(async (user) => {
-    if (menuId) {
-      try {
-        await handlePublicMenu(menuId);
-      } catch (error) {
-        showToast(`Could not load menu: ${error.message}`);
+  if (!window.firebase || typeof firebase.initializeApp !== "function") {
+    showStartupFailure("Firebase could not be loaded. Check your internet connection and reload the site.");
+    return;
+  }
+
+  try {
+    firebase.initializeApp(window.firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+
+    auth.onAuthStateChanged(async (user) => {
+      if (menuId) {
+        try {
+          await handlePublicMenu(menuId);
+        } catch (error) {
+          showPublicMenuFailure(getPublicMenuCopy().configurationError);
+          showToast(`Could not load menu: ${error.message}`);
+        }
+        return;
       }
-      return;
-    }
-    if (user) {
-      currentUser = user;
-      try {
-        await loadCloudData();
-        showApp();
-      } catch (error) {
+
+      if (user) {
+        currentUser = user;
+        try {
+          await loadCloudData();
+          showApp();
+        } catch (error) {
+          currentUser = null;
+          showAuth();
+          authError.textContent = `Could not load your workspace: ${error.message}`;
+        }
+      } else {
         currentUser = null;
         showAuth();
-        authError.textContent = `Could not load your workspace: ${error.message}`;
+        handlePublicQrScan();
       }
-    } else {
+    }, (error) => {
       currentUser = null;
-      showAuth();
-      handlePublicQrScan();
-    }
-  });
+      if (menuId) {
+        showPublicMenuFailure(getPublicMenuCopy().configurationError);
+      } else {
+        showAuth();
+        authError.textContent = `Could not connect to Firebase: ${error.message}`;
+      }
+    });
+  } catch (error) {
+    showStartupFailure(`Could not initialize Firebase: ${error.message}`);
+  }
 }
 
 function loadDemoData() {
@@ -577,9 +649,7 @@ function renderMenus() {
   state.menus.forEach((menu, index) => {
     const record = state.qrs.find((qr) => qr.id === menu.qrId);
     if (record) {
-      new QRCode(document.getElementById(`menuQr${index}`), {
-        text: qrLandingUrl(record), width: 100, height: 100, correctLevel: QRCode.CorrectLevel.H
-      });
+      renderQrCode(document.getElementById(`menuQr${index}`), record, 100);
     }
   });
 }
@@ -658,7 +728,8 @@ function openMenuModal(menu) {
   );
   if (menu) {
     document.getElementById("menuName").value = menu.name;
-    document.getElementById("menuWhatsApp").value = menu.whatsapp || "";
+    const savedWhatsApp = normalizeWhatsAppPhone(menu.whatsapp);
+    document.getElementById("menuWhatsApp").value = savedWhatsApp ? `+${savedWhatsApp}` : "";
     (menu.products || []).forEach((product) => addMenuProductField(product));
   } else {
     addMenuProductField();
@@ -946,6 +1017,11 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
     showToast("Add at least one product to the menu");
     return;
   }
+  const whatsappInput = document.getElementById("menuWhatsApp").value;
+  if (!isValidInternationalWhatsAppPhone(whatsappInput)) {
+    showToast("Enter a valid WhatsApp number with country code, e.g. +212 6 00 00 00 00");
+    return;
+  }
   const id = document.getElementById("menuRecordId").value || createId();
   const existing = state.menus.find((menu) => menu.id === id);
   const selectedDesignInput = document.querySelector('input[name="menuDesign"]:checked');
@@ -992,17 +1068,22 @@ document.getElementById("menuForm").addEventListener("submit", async (event) => 
     })),
     qrId: existing ? existing.qrId : ""
   };
-  if (menu.whatsapp.length < 8 || menu.whatsapp.length > 15) {
-    showToast("Enter a valid WhatsApp number with country code");
-    return;
-  }
-
+  const saveButton = document.getElementById("saveMenuButton");
+  if (saveButton.disabled) return;
+  saveButton.disabled = true;
   try {
     await saveMenu(menu);
     menuModal.close();
-    showToast(existing ? "Menu updated" : "Menu created with its QR code");
+    const message = existing
+      ? "Menu updated"
+      : qrCodeLibraryReady()
+        ? "Menu created with its QR code"
+        : "Menu saved, but QR previews are unavailable. Check your connection and reload.";
+    showToast(message);
   } catch (error) {
     showToast(`Could not save menu: ${error.message}`);
+  } finally {
+    saveButton.disabled = false;
   }
 });
 
@@ -1234,14 +1315,25 @@ function menuDestinationUrl(menuId) {
 }
 
 function isLocalAppUrl(value) {
-  const hostname = new URL(value).hostname;
-  return hostname === "localhost" || hostname === "127.0.0.1";
+  try {
+    const hostname = new URL(value).hostname;
+    return hostname === "localhost" || hostname === "127.0.0.1";
+  } catch {
+    return true;
+  }
 }
 
 function normalizeWhatsAppPhone(value) {
   let digits = String(value || "").replace(/\D/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
   return digits;
+}
+
+function isValidInternationalWhatsAppPhone(value) {
+  const formatted = String(value || "").trim().replace(/[\s().-]/g, "");
+  if (formatted.startsWith("+")) return /^\+[1-9]\d{7,14}$/.test(formatted);
+  if (formatted.startsWith("00")) return /^00[1-9]\d{7,14}$/.test(formatted);
+  return false;
 }
 
 const publicCart = new Map();
@@ -1677,10 +1769,10 @@ document.getElementById("setupForm").addEventListener("submit", async (event) =>
         url: destination,
         configuredAt: firebase.firestore.FieldValue.serverTimestamp()
       };
-      await Promise.all([
-        db.collection("users").doc(currentUser.uid).collection("qrs").doc(qrId).update(update),
-        db.collection("qrCodes").doc(qrId).update(update)
-      ]);
+      const batch = db.batch();
+      batch.update(db.collection("users").doc(currentUser.uid).collection("qrs").doc(qrId), update);
+      batch.update(db.collection("qrCodes").doc(qrId), update);
+      await batch.commit();
       await loadCloudData();
     } else {
       throw new Error("Sign in before configuring this QR code.");
@@ -1818,7 +1910,6 @@ document.getElementById("generateQr").addEventListener("click", async () => {
       state.qrs.unshift(record);
       saveDemoData();
     } else if (db && currentUser) {
-      const docRef = db.collection("users").doc(currentUser.uid).collection("qrs").doc(record.id);
       const qrData = {
         name,
         configured: false,
@@ -1826,18 +1917,20 @@ document.getElementById("generateQr").addEventListener("click", async () => {
         ownerUid: currentUser.uid,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
-      await Promise.all([
-        docRef.set(qrData),
-        db.collection("qrCodes").doc(record.id).set(qrData)
-      ]);
+      const batch = db.batch();
+      batch.set(db.collection("users").doc(currentUser.uid).collection("qrs").doc(record.id), qrData);
+      batch.set(db.collection("qrCodes").doc(record.id), qrData);
+      await batch.commit();
       await loadCloudData();
     } else {
       throw new Error("Sign in before creating a QR code.");
     }
 
-    renderQrOutput(record);
+    const qrRendered = renderQrOutput(record);
     renderAll();
-    showToast("QR code ready for printing");
+    showToast(qrRendered
+      ? "QR code ready for printing"
+      : "QR saved, but its preview could not be rendered. Check your connection and reload.");
   } catch (error) {
     showToast(`Could not create QR code: ${error.message}`);
   } finally {
@@ -1907,11 +2000,12 @@ function normalizeDestination(url) {
 
 function renderQrOutput(record) {
   const output = document.getElementById("qrOutput");
-  output.innerHTML = "";
-  new QRCode(output, { text: qrLandingUrl(record), width: 220, height: 220, colorDark: "#171a2b", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+  output.replaceChildren();
+  const rendered = renderQrCode(output, record, 220);
   const caption = document.createElement("p");
   caption.textContent = record.name;
   output.appendChild(caption);
+  return rendered;
 }
 
 function renderDashboardQr() {
@@ -1921,7 +2015,7 @@ function renderDashboardQr() {
     return;
   }
   container.innerHTML = "";
-  new QRCode(container, { text: qrLandingUrl(state.qrs[0]), width: 150, height: 150, colorDark: "#171a2b", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+  renderQrCode(container, state.qrs[0], 150);
   const name = document.createElement("p");
   name.textContent = state.qrs[0].name;
   container.appendChild(name);
@@ -1945,7 +2039,7 @@ function renderQrHistory() {
     </article>`).join("");
 
   state.qrs.forEach((record, index) => {
-    new QRCode(document.getElementById(`historyQr${index}`), { text: qrLandingUrl(record), width: 84, height: 84, correctLevel: QRCode.CorrectLevel.H });
+    renderQrCode(document.getElementById(`historyQr${index}`), record, 84);
   });
 }
 
@@ -1986,8 +2080,12 @@ document.getElementById("qrHistory").addEventListener("click", (event) => {
 });
 
 function downloadQrRecord(record) {
+  if (!qrCodeLibraryReady()) {
+    showToast("QR generation is unavailable. Check your connection and reload.");
+    return;
+  }
   const target = document.createElement("div");
-  new QRCode(target, { text: qrLandingUrl(record), width: 500, height: 500, correctLevel: QRCode.CorrectLevel.H });
+  renderQrCode(target, record, 500);
   setTimeout(() => {
     const source = target.querySelector("canvas") || target.querySelector("img");
     if (!source) return;
@@ -2000,6 +2098,27 @@ function downloadQrRecord(record) {
     }
     link.click();
   }, 100);
+}
+
+function qrCodeLibraryReady() {
+  return typeof QRCode === "function" && Boolean(QRCode.CorrectLevel);
+}
+
+function renderQrCode(container, record, size) {
+  if (!qrCodeLibraryReady()) {
+    const message = document.createElement("p");
+    message.className = "empty-state";
+    message.textContent = "QR preview unavailable. Check your connection and reload.";
+    container.replaceChildren(message);
+    return false;
+  }
+  new QRCode(container, {
+    text: qrLandingUrl(record),
+    width: size,
+    height: size,
+    correctLevel: QRCode.CorrectLevel.H
+  });
+  return true;
 }
 
 document.getElementById("globalSearch").addEventListener("input", (event) => {
